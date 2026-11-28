@@ -1,0 +1,5 @@
+# Vercel : on ne publie QUE l'application statique.
+# Tout le reste (supabase/ avec son .env, tests, docs, scripts) ne part jamais.
+/*
+!index.html
+!assets

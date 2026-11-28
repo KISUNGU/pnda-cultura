@@ -134,32 +134,21 @@
     <div>
       <div class="dash-greeting">
         <span class="material-symbols-rounded" style="font-size:24px">eco</span>
-        Bonjour, <span id="home-user-name">Jean-Pierre</span>
+        <span>Bonjour<span id="home-user-name"></span></span>
       </div>
-      <div class="dash-date" id="home-date-ferme">Mardi 5 mai 2026 · Ferme Kalonji — Kasaï</div>
+      <div class="dash-date" id="home-date-ferme">&nbsp;</div>
     </div>
     <div class="header-actions">
-      <!-- Alerte vaccin (rouge) -->
-      <button class="alert-btn danger" onclick="toggleAlerts()" aria-label="Alertes urgentes">
-        <span class="material-symbols-rounded filled">vaccines</span>
-        <span class="alert-badge red">1</span>
-      </button>
-      <!-- Alerte météo (orange) -->
-      <button class="alert-btn warn" onclick="toggleAlerts()" aria-label="Alertes météo">
-        <span class="material-symbols-rounded filled">rainy</span>
-        <span class="alert-badge orange">1</span>
-      </button>
-      <!-- Notifications générales (cloche) -->
-      <button class="notif-btn" onclick="goTo('s-notif')" aria-label="Notifications">
+      <button class="notif-btn" onclick="toggleAlerts()" aria-label="Alertes">
         <span class="material-symbols-rounded" style="font-size:22px;color:white">notifications</span>
-        <span class="notif-badge">5</span>
+        <span class="notif-badge" id="home-alert-count" hidden>0</span>
       </button>
     </div>
   </div>
   <div class="stat-row" style="position:relative;z-index:1;padding-bottom:18px">
-    <div class="stat-pill"><div class="stat-val">4,8 ha</div><div class="stat-lbl">Terres cultivées</div></div>
-    <div class="stat-pill"><div class="stat-val">142k FC</div><div class="stat-lbl">Bénéfice net/mois</div></div>
-    <div class="stat-pill"><div class="stat-val">5 alertes</div><div class="stat-lbl">En attente</div></div>
+    <div class="stat-pill"><div class="stat-val" id="home-stat-revenus">—</div><div class="stat-lbl">Ventes du mois</div></div>
+    <div class="stat-pill"><div class="stat-val" id="home-stat-taches">—</div><div class="stat-lbl">Tâches à faire</div></div>
+    <div class="stat-pill"><div class="stat-val" id="home-stat-alertes">—</div><div class="stat-lbl">Alertes</div></div>
   </div>
 
   <!-- Popover alertes (caché par défaut) -->
@@ -168,161 +157,100 @@
       <span>⚠️ Alertes actives</span>
       <span style="font-size:11px;color:var(--on-surface-var);cursor:pointer" onclick="toggleAlerts()">Fermer</span>
     </div>
-    <div class="alerts-popover-body">
-      <div class="alert-row" onclick="goTo('s-elevage');toggleAlerts()">
-        <div class="alert-row-icon danger">
-          <span class="material-symbols-rounded filled">vaccines</span>
-        </div>
-        <div class="alert-row-body">
-          <div class="alert-row-title">Vaccination bovins CBPP</div>
-          <div class="alert-row-sub">Due dans 2 jours · 15 animaux</div>
-        </div>
-        <span class="badge badge-red">Urgent</span>
-      </div>
-      <div class="alert-row" onclick="goTo('s-meteo');toggleAlerts()">
-        <div class="alert-row-icon warn">
-          <span class="material-symbols-rounded filled">rainy</span>
-        </div>
-        <div class="alert-row-body">
-          <div class="alert-row-title">Pluie forte demain (45 mm)</div>
-          <div class="alert-row-sub">Risque érosion parcelle A2</div>
-        </div>
-        <span class="badge badge-orange">Météo</span>
-      </div>
-      <div class="alert-row" onclick="goTo('s-stocks');toggleAlerts()">
-        <div class="alert-row-icon warn">
-          <span class="material-symbols-rounded">inventory_2</span>
-        </div>
-        <div class="alert-row-body">
-          <div class="alert-row-title">Stock NPK critique (27%)</div>
-          <div class="alert-row-sub">Commander sous 5 jours</div>
-        </div>
-        <span class="badge badge-orange">Stock</span>
-      </div>
+    <div class="alerts-popover-body"><div id="alerts-popover-list"></div>
     </div>
   </div>
 </div>
 
   <div class="scroll-area">
-    <div class="alert-banner warn">
-      <span class="material-symbols-rounded alert-icon filled">rainy</span>
-      <div><div class="alert-title">Pluie forte prévue demain (45 mm)</div>
-      <div class="alert-msg">Vérifier drainage parcelle A2 — risque érosion</div></div>
-    </div>
+    <div id="home-alerts"></div>
 
     <div class="section-label">Modules</div>
     <div class="module-grid">
-  <div class="module-card color-green" onclick="goTo('s-parcelles')">
-    <span class="material-symbols-rounded module-card-icon">grass</span>
-    <div class="module-card-name">Mes Parcelles</div>
-    <span class="badge badge-green">4 cultures</span>
-  </div>
-  <div class="module-card color-gold" onclick="goTo('s-recoltes')">
-    <span class="material-symbols-rounded module-card-icon">agriculture</span>
-    <div class="module-card-name">Récoltes</div>
-    <span class="badge badge-orange">2 à venir</span>
-  </div>
-  <div class="module-card color-amber" onclick="goTo('s-elevage')">
-    <span class="material-symbols-rounded module-card-icon">pets</span>
-    <div class="module-card-name">Élevage</div>
-    <span class="badge badge-red">2 urgences</span>
-  </div>
-  <div class="module-card color-sky" onclick="goTo('s-meteo')">
-    <span class="material-symbols-rounded module-card-icon">partly_cloudy_day</span>
-    <div class="module-card-name">Météo</div>
-    <span class="badge badge-orange">Pluie demain</span>
-  </div>
-  <div class="module-card color-clay" onclick="goTo('s-stocks')">
-    <span class="material-symbols-rounded module-card-icon">inventory_2</span>
-    <div class="module-card-name">Stocks &amp; Intrants</div>
-    <span class="badge badge-orange">2 faibles</span>
-  </div>
-  <div class="module-card color-mint" onclick="goTo('s-finances')">
-    <span class="material-symbols-rounded module-card-icon">savings</span>
-    <div class="module-card-name">Finances</div>
-    <span class="badge badge-green">+142k FC</span>
-  </div>
-  <div class="module-card color-gold" onclick="goTo('s-marche')">
-    <span class="material-symbols-rounded module-card-icon">trending_up</span>
-    <div class="module-card-name">Marché</div>
-    <span class="badge badge-green">Prix live</span>
-  </div>
-  <div class="module-card color-aqua" onclick="goTo('s-pisciculture')">
-    <span class="material-symbols-rounded module-card-icon">set_meal</span>
-    <div class="module-card-name">Pisciculture</div>
-    <span class="badge badge-teal">2 bassins</span>
-  </div>
-  <div class="module-card color-lilac" onclick="goTo('s-journal')">
-    <span class="material-symbols-rounded module-card-icon">menu_book</span>
-    <div class="module-card-name">Journal terrain</div>
-    <span class="badge badge-blue">12 entrées</span>
-  </div>
-  <div class="module-card color-rose" onclick="goTo('s-taches')">
-    <span class="material-symbols-rounded module-card-icon">task_alt</span>
-    <div class="module-card-name">Tâches</div>
-    <span class="badge badge-orange">5 à faire</span>
-  </div>
-  <div class="module-card color-soil" onclick="goTo('s-sol')">
-    <span class="material-symbols-rounded module-card-icon">science</span>
-    <div class="module-card-name">Analyse Sol</div>
-    <span class="badge badge-green">Avril 2026</span>
-  </div>
-  <div class="module-card color-indigo" onclick="goTo('s-credit')">
-    <span class="material-symbols-rounded module-card-icon">account_balance</span>
-    <div class="module-card-name">Crédit &amp; Calc.</div>
-    <span class="badge badge-purple">Simuler</span>
-  </div>
-  <div class="module-card color-teal" onclick="goTo('s-comm')">
-    <span class="material-symbols-rounded module-card-icon">groups</span>
-    <div class="module-card-name">Communauté</div>
-    <span class="badge badge-blue">12 nouveaux</span>
-  </div>
-</div>
+      <div class="module-card color-green" onclick="goTo('s-parcelles')">
+        <span class="material-symbols-rounded module-card-icon">grass</span>
+        <div class="module-card-name">Mes Parcelles</div>
+        <span class="badge badge-blue" data-badge="parcelles">—</span>
+      </div>
+      <div class="module-card color-gold" onclick="goTo('s-recoltes')">
+        <span class="material-symbols-rounded module-card-icon">agriculture</span>
+        <div class="module-card-name">Récoltes</div>
+        <span class="badge badge-blue" data-badge="recoltes">—</span>
+      </div>
+      <div class="module-card color-amber" onclick="goTo('s-elevage')">
+        <span class="material-symbols-rounded module-card-icon">pets</span>
+        <div class="module-card-name">Élevage</div>
+        <span class="badge badge-blue" data-badge="bientot">—</span>
+      </div>
+      <div class="module-card color-sky" onclick="goTo('s-meteo')">
+        <span class="material-symbols-rounded module-card-icon">partly_cloudy_day</span>
+        <div class="module-card-name">Météo</div>
+        <span class="badge badge-blue" data-badge="meteo">—</span>
+      </div>
+      <div class="module-card color-clay" onclick="goTo('s-stocks')">
+        <span class="material-symbols-rounded module-card-icon">inventory_2</span>
+        <div class="module-card-name">Stocks &amp; Intrants</div>
+        <span class="badge badge-blue" data-badge="bientot">—</span>
+      </div>
+      <div class="module-card color-mint" onclick="goTo('s-finances')">
+        <span class="material-symbols-rounded module-card-icon">savings</span>
+        <div class="module-card-name">Finances</div>
+        <span class="badge badge-blue" data-badge="finances">—</span>
+      </div>
+      <div class="module-card color-gold" onclick="goTo('s-marche')">
+        <span class="material-symbols-rounded module-card-icon">trending_up</span>
+        <div class="module-card-name">Marché</div>
+        <span class="badge badge-blue" data-badge="marche">—</span>
+      </div>
+      <div class="module-card color-aqua" onclick="goTo('s-pisciculture')">
+        <span class="material-symbols-rounded module-card-icon">set_meal</span>
+        <div class="module-card-name">Pisciculture</div>
+        <span class="badge badge-blue" data-badge="bientot">—</span>
+      </div>
+      <div class="module-card color-lilac" onclick="goTo('s-journal')">
+        <span class="material-symbols-rounded module-card-icon">menu_book</span>
+        <div class="module-card-name">Journal terrain</div>
+        <span class="badge badge-blue" data-badge="journal">—</span>
+      </div>
+      <div class="module-card color-rose" onclick="goTo('s-taches')">
+        <span class="material-symbols-rounded module-card-icon">task_alt</span>
+        <div class="module-card-name">Tâches</div>
+        <span class="badge badge-blue" data-badge="taches">—</span>
+      </div>
+      <div class="module-card color-soil" onclick="goTo('s-sol')">
+        <span class="material-symbols-rounded module-card-icon">science</span>
+        <div class="module-card-name">Analyse Sol</div>
+        <span class="badge badge-blue" data-badge="bientot">—</span>
+      </div>
+      <div class="module-card color-indigo" onclick="goTo('s-credit')">
+        <span class="material-symbols-rounded module-card-icon">account_balance</span>
+        <div class="module-card-name">Crédit &amp; Calc.</div>
+        <span class="badge badge-blue" data-badge="credit">—</span>
+      </div>
+      <div class="module-card color-teal" onclick="goTo('s-comm')">
+        <span class="material-symbols-rounded module-card-icon">groups</span>
+        <div class="module-card-name">Communauté</div>
+        <span class="badge badge-blue" data-badge="bientot">—</span>
+      </div>
+    </div>
 
     <!-- Bannière illustrative paysage agricole -->
     <div style="margin:4px 14px 12px;border-radius:8px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,0.10);position:relative;height:110px">
       <img src="https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=460&h=120&fit=crop&crop=center&auto=format&q=70"
-           alt="Champs agricoles au Kasaï" style="width:100%;height:100%;object-fit:cover;object-position:center 60%">
+           alt="" aria-hidden="true" style="width:100%;height:100%;object-fit:cover;object-position:center 60%">
       <div style="position:absolute;inset:0;background:linear-gradient(to right,rgba(30,86,49,0.65) 0%,transparent 60%)"></div>
       <div style="position:absolute;bottom:12px;left:14px;color:white">
-        <div style="font-size:13px;font-weight:700;letter-spacing:-0.01em">Ferme Kalonji — Kasaï</div>
-        <div style="font-size:11px;opacity:0.88;margin-top:2px">4,8 ha · Saison principale en cours</div>
+        <div style="font-size:13px;font-weight:700;letter-spacing:-0.01em" id="home-banner-ferme">Ma ferme</div>
+        <div style="font-size:11px;opacity:0.88;margin-top:2px" id="home-banner-sub">—</div>
       </div>
     </div>
 
-    <div class="section-label">Revenus — 6 derniers mois</div>
-    <div class="chart-wrap">
-      <div class="chart-bars">
-        <div class="chart-bar" style="height:45%"></div>
-        <div class="chart-bar" style="height:60%"></div>
-        <div class="chart-bar" style="height:38%"></div>
-        <div class="chart-bar" style="height:75%"></div>
-        <div class="chart-bar" style="height:55%"></div>
-        <div class="chart-bar highlight" style="height:88%"></div>
-      </div>
-      <div class="chart-labels">
-        <div class="chart-label">Déc</div><div class="chart-label">Jan</div>
-        <div class="chart-label">Fév</div><div class="chart-label">Mar</div>
-        <div class="chart-label">Avr</div><div class="chart-label">Mai ▲</div>
-      </div>
-    </div>
+    <div class="section-label">Ventes — 6 derniers mois</div>
+    <div id="home-revenus-chart"></div>
 
     <div class="section-label">Conseil IA du jour</div>
-    <div class="card" style="margin-bottom:16px">
-      <div class="row">
-        <span class="material-symbols-rounded row-icon filled">smart_toy</span>
-        <div class="row-body">
-          <div class="row-title">Stade floraison maïs détecté</div>
-          <div class="row-sub">Réduire l'arrosage, apporter du potassium cette semaine</div>
-        </div>
-      </div>
-      <div style="padding:0 14px 12px">
-        <button class="action-btn" onclick="askAI('Mon maïs est en stade floraison sur 2ha, pH sol 6.2. Quelles interventions précises dois-je faire cette semaine pour maximiser le rendement?')">
-          <span class="material-symbols-rounded action-btn-icon filled">smart_toy</span>
-          Demander des détails à l'IA
-          <span class="material-symbols-rounded action-btn-arrow">arrow_forward</span>
-        </button>
-      </div>
+    <div class="action-list" style="margin-bottom:16px">
+      <button class="action-btn" onclick="askAIContexte('accueil')"><span class="material-symbols-rounded action-btn-icon filled">smart_toy</span>Que faire cette semaine sur ma ferme ?<span class="material-symbols-rounded action-btn-arrow">arrow_forward</span></button>
     </div>
   </div>
 
@@ -346,91 +274,16 @@
     <span class="topbar-action"><span class="material-symbols-rounded" style="font-size:22px">add</span></span>
   </div>
   <div class="scroll-area">
-    <!-- Image — culture de maïs Afrique -->
-    <div style="position:relative;height:130px;overflow:hidden">
-      <img src="https://images.unsplash.com/photo-1625246333195-78d9c38ad449?w=460&h=140&fit=crop&crop=center&auto=format&q=70"
-           alt="Culture de maïs" style="width:100%;height:100%;object-fit:cover;object-position:center 40%">
-      <div style="position:absolute;inset:0;background:linear-gradient(to bottom,transparent 40%,rgba(0,0,0,0.45) 100%)"></div>
-      <div style="position:absolute;bottom:10px;left:14px;right:14px;display:flex;justify-content:space-between;align-items:flex-end">
-        <span style="color:white;font-size:12px;font-weight:600;text-shadow:0 1px 3px rgba(0,0,0,0.5)">🌽 Maïs · 🌾 Riz · 🥬 Manioc · 🥦 Légumes</span>
-      </div>
+    <div class="empty-state">
+      <span class="material-symbols-rounded empty-state-icon">grass</span>
+      <div class="empty-state-title">Aucune parcelle enregistrée</div>
+      <p class="empty-state-text">La création des parcelles (surface, culture, contour GPS) arrive dans une prochaine version. Vous pouvez déjà suivre vos récoltes, votre calendrier et vos traitements.</p>
     </div>
-    <div class="metric-grid" style="padding-top:10px">
-      <div class="metric-card"><div class="metric-label">Surface totale</div><div class="metric-value">4,8 ha</div><div class="metric-sub">4 parcelles actives</div></div>
-      <div class="metric-card"><div class="metric-label">Récolte estimée</div><div class="metric-value">2,4 T</div><div class="metric-sub">Ce cycle</div></div>
-    </div>
-
-    <div class="card">
-      <div style="height:70px;overflow:hidden;position:relative">
-        <img src="https://images.unsplash.com/photo-1601217941742-d88eca7ad082?w=460&h=80&fit=crop&crop=center&auto=format&q=60"
-             alt="Champ de maïs" style="width:100%;height:100%;object-fit:cover;object-position:center 55%">
-        <div style="position:absolute;inset:0;background:linear-gradient(to right,rgba(30,86,49,0.7),transparent 50%)"></div>
-        <div style="position:absolute;top:50%;left:14px;transform:translateY(-50%);color:white;font-size:13px;font-weight:700">🌽 Maïs — Floraison</div>
-      </div>
-      <div class="card-head">
-        <span>Parcelle A1 — Maïs</span>
-        <span class="card-head-action" onclick="goTo('s-parcelle-detail')">Détails <span class="material-symbols-rounded" style="font-size:16px">arrow_forward</span></span>
-      </div>
-      <div class="row">
-        <span class="material-symbols-rounded row-icon">location_on</span>
-        <div class="row-body"><div class="row-title">Champ Nord · 2,0 ha</div><div class="row-sub">Planté: 15 mars 2026</div></div>
-        <span class="badge badge-green">Floraison</span>
-      </div>
-      <div class="row">
-        <span class="material-symbols-rounded row-icon">water_drop</span>
-        <div class="row-body"><div class="row-title">Humidité du sol</div><div class="row-sub">Dernier arrosage: il y a 3j</div></div>
-        <div class="row-value">68%</div>
-      </div>
-      <div style="padding:6px 16px 12px">
-        <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--on-surface-var);margin-bottom:4px"><span>Progression du cycle</span><span style="font-weight:600">72%</span></div>
-        <div class="progress-wrap"><div class="progress-fill" style="width:72%"></div></div>
-      </div>
-    </div>
-
-    <div class="card">
-      <div class="card-head">Parcelle A2 — Riz</div>
-      <div class="row">
-        <span class="material-symbols-rounded row-icon">location_on</span>
-        <div class="row-body"><div class="row-title">Rizière Est · 1,8 ha</div><div class="row-sub">Planté: 2 avril 2026</div></div>
-        <span class="badge badge-orange">Croissance</span>
-      </div>
-      <div class="row">
-        <span class="material-symbols-rounded row-icon filled" style="color:var(--error)">warning</span>
-        <div class="row-body"><div class="row-title">Risque érosion demain</div><div class="row-sub">Pluie 45mm — vérifier drainage aujourd'hui</div></div>
-        <span class="badge badge-red">Urgent</span>
-      </div>
-      <div style="padding:6px 16px 12px">
-        <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--on-surface-var);margin-bottom:4px"><span>Progression du cycle</span><span style="font-weight:600">35%</span></div>
-        <div class="progress-wrap"><div class="progress-fill warn" style="width:35%"></div></div>
-      </div>
-    </div>
-
-    <div class="card">
-      <div style="height:70px;overflow:hidden;position:relative">
-        <img src="https://images.unsplash.com/photo-1536657464919-892534f60d6e?w=460&h=80&fit=crop&crop=center&auto=format&q=60"
-             alt="Rizière" style="width:100%;height:100%;object-fit:cover;object-position:center 40%">
-        <div style="position:absolute;inset:0;background:linear-gradient(to right,rgba(80,60,10,0.7),transparent 55%)"></div>
-        <div style="position:absolute;top:50%;left:14px;transform:translateY(-50%);color:white;font-size:13px;font-weight:700">🌾 Manioc — Récolte proche</div>
-      </div>
-      <div class="card-head">Parcelle B1 — Manioc</div>
-      <div class="row">
-        <span class="material-symbols-rounded row-icon">location_on</span>
-        <div class="row-body"><div class="row-title">Champ Sud · 0,5 ha</div><div class="row-sub">Planté: 10 janv. 2026</div></div>
-        <span class="badge badge-teal">Récolte proche</span>
-      </div>
-      <div style="padding:6px 16px 12px">
-        <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--on-surface-var);margin-bottom:4px"><span>Progression du cycle</span><span style="font-weight:600">90%</span></div>
-        <div class="progress-wrap"><div class="progress-fill" style="width:90%;background:linear-gradient(90deg,var(--teal),#2aa8a8)"></div></div>
-      </div>
-    </div>
-
     <div class="action-list">
       <button class="action-btn" onclick="goTo('s-recoltes')"><span class="material-symbols-rounded action-btn-icon">agriculture</span>Suivi des récoltes<span class="material-symbols-rounded action-btn-arrow">arrow_forward</span></button>
-      <button class="action-btn" onclick="goTo('s-calendrier')"><span class="material-symbols-rounded action-btn-icon">calendar_month</span>Calendrier des semis &amp; récoltes<span class="material-symbols-rounded action-btn-arrow">arrow_forward</span></button>
-      <button class="action-btn" onclick="goTo('s-traitements')"><span class="material-symbols-rounded action-btn-icon">biotech</span>Historique des traitements<span class="material-symbols-rounded action-btn-arrow">arrow_forward</span></button>
-      <button class="action-btn" onclick="askAI('Maïs A1 en floraison 2ha pH6.2, riz A2 à 35% 1.8ha risque érosion, manioc B1 prêt à récolter 0.5ha. Quelles sont mes 3 priorités cette semaine?')">
-        <span class="material-symbols-rounded action-btn-icon filled">smart_toy</span>Analyse IA de mes parcelles<span class="material-symbols-rounded action-btn-arrow">arrow_forward</span>
-      </button>
+      <button class="action-btn" onclick="goTo('s-calendrier')"><span class="material-symbols-rounded action-btn-icon">calendar_month</span>Calendrier agricole<span class="material-symbols-rounded action-btn-arrow">arrow_forward</span></button>
+      <button class="action-btn" onclick="goTo('s-traitements')"><span class="material-symbols-rounded action-btn-icon">sanitizer</span>Historique des traitements<span class="material-symbols-rounded action-btn-arrow">arrow_forward</span></button>
+      <button class="action-btn" onclick="goTo('s-journal')"><span class="material-symbols-rounded action-btn-icon">menu_book</span>Journal de terrain<span class="material-symbols-rounded action-btn-arrow">arrow_forward</span></button>
     </div>
   </div>
   <nav class="bottom-nav">
@@ -453,53 +306,18 @@
     <button class="topbar-action" onclick="goTo('s-newjournal')" aria-label="Ajouter un traitement"><span class="material-symbols-rounded" style="font-size:22px">add</span></button>
   </div>
   <div class="scroll-area">
-    <div class="metric-grid" style="padding-top:14px">
-      <div class="metric-card"><div class="metric-label">Ce cycle</div><div class="metric-value">3</div><div class="metric-sub">Traitements réalisés</div></div>
-      <div class="metric-card"><div class="metric-label">Dernière intervention</div><div class="metric-value">28 avr.</div><div class="metric-sub">NPK sur parcelle A1</div></div>
-    </div>
-
-    <div class="section-label">Toutes les interventions</div>
-    <div class="card">
-      <div class="card-head"><span>Parcelle A1 — Maïs</span><span class="badge badge-green">3 interventions</span></div>
-      <div class="row">
-        <span class="material-symbols-rounded row-icon" style="color:var(--primary)">science</span>
-        <div class="row-body"><div class="row-title">NPK 20-10-10 appliqué</div><div class="row-sub">28 avr. 2026 · 50 kg/ha · Floraison</div></div>
-        <span class="badge badge-green">Terminé</span>
-      </div>
-      <div class="row">
-        <span class="material-symbols-rounded row-icon" style="color:var(--info)">water_drop</span>
-        <div class="row-body"><div class="row-title">Irrigation goutte-à-goutte</div><div class="row-sub">2 mai 2026 · 3 heures · Sol à 68%</div></div>
-        <span class="badge badge-green">Terminé</span>
-      </div>
-      <div class="row">
-        <span class="material-symbols-rounded row-icon" style="color:var(--tertiary)">bug_report</span>
-        <div class="row-body"><div class="row-title">Traitement chenilles légionnaires</div><div class="row-sub">20 avr. 2026 · Pyréthrine 2 L/ha</div></div>
-        <span class="badge badge-green">Terminé</span>
-      </div>
-    </div>
-
-    <div class="card">
-      <div class="card-head"><span>Parcelle A2 — Riz</span><span class="badge badge-orange">À surveiller</span></div>
-      <div class="row">
-        <span class="material-symbols-rounded row-icon" style="color:var(--tertiary)">water_drop</span>
-        <div class="row-body"><div class="row-title">Drainage préventif</div><div class="row-sub">À faire avant la pluie de 45 mm · Risque érosion</div></div>
-        <span class="badge badge-orange">À faire</span>
-      </div>
-      <div class="row">
-        <span class="material-symbols-rounded row-icon">visibility</span>
-        <div class="row-body"><div class="row-title">Inspection sanitaire</div><div class="row-sub">Dernière visite : 3 mai 2026</div></div>
-        <span class="badge badge-blue">Planifié</span>
-      </div>
-    </div>
-
-    <div class="alert-banner info">
-      <span class="material-symbols-rounded alert-icon filled">inventory_2</span>
-      <div><div class="alert-title">Stock de pyréthrine faible</div><div class="alert-msg">Il reste 2,5 L. Vérifier le stock avant toute nouvelle application.</div></div>
-    </div>
-
     <div class="action-list">
       <button class="action-btn" onclick="goTo('s-newjournal')"><span class="material-symbols-rounded action-btn-icon">add_circle</span>Enregistrer une intervention<span class="material-symbols-rounded action-btn-arrow">arrow_forward</span></button>
-      <button class="action-btn" onclick="askAI('Historique traitements: NPK 20-10-10 sur maïs A1 le 28 avril, irrigation le 2 mai, pyréthrine contre chenilles le 20 avril. Riz A2 avec risque érosion. Quels traitements ou interventions prévoir cette semaine?')"><span class="material-symbols-rounded action-btn-icon filled">smart_toy</span>Analyser mon historique avec l'IA<span class="material-symbols-rounded action-btn-arrow">arrow_forward</span></button>
+    </div>
+    <div id="traitements-user-records"></div>
+    <div id="traitements-vide">
+    <div class="empty-state">
+      <span class="material-symbols-rounded empty-state-icon">sanitizer</span>
+      <div class="empty-state-title">Aucun traitement enregistré</div>
+      <p class="empty-state-text">Les entrées du journal de type « Traitement phytosanitaire » ou « Fertilisation » apparaissent ici.</p>
+    </div></div>
+    <div class="action-list" id="traitements-ia" hidden>
+      <button class="action-btn" onclick="askAIContexte('traitements')"><span class="material-symbols-rounded action-btn-icon filled">smart_toy</span>Analyser mon historique avec l'IA<span class="material-symbols-rounded action-btn-arrow">arrow_forward</span></button>
     </div>
   </div>
   <nav class="bottom-nav">
@@ -523,52 +341,20 @@
   </div>
   <div class="scroll-area">
     <div class="metric-grid" style="padding-top:14px">
-      <div class="metric-card"><div class="metric-label">À récolter</div><div class="metric-value">2,4 T</div><div class="metric-sub">Prévu ce cycle</div></div>
-      <div class="metric-card"><div class="metric-label">Stock actuel</div><div class="metric-value">680 kg</div><div class="metric-sub">3 lots enregistrés</div></div>
+      <div class="metric-card"><div class="metric-label">Lots enregistrés</div><div class="metric-value" id="recoltes-nb">0</div><div class="metric-sub">Toutes dates</div></div>
+      <div class="metric-card"><div class="metric-label">Dernière récolte</div><div class="metric-value" id="recoltes-derniere" style="font-size:16px">—</div><div class="metric-sub" id="recoltes-derniere-sub">&nbsp;</div></div>
     </div>
-
-    <div class="section-label">Prochaines récoltes</div>
-    <div class="card">
-      <div class="card-head">
-        <span>Récoltes planifiées</span>
-        <span class="badge badge-orange">2 prévues</span>
-      </div>
-      <div class="row">
-        <span class="material-symbols-rounded row-icon" style="color:var(--tertiary)">agriculture</span>
-        <div class="row-body"><div class="row-title">Manioc — Parcelle B1</div><div class="row-sub">0,5 ha · Prévue dans 18 jours</div></div>
-        <div class="row-value">1,6 T</div>
-      </div>
-      <div class="row">
-        <span class="material-symbols-rounded row-icon" style="color:var(--primary)">grass</span>
-        <div class="row-body"><div class="row-title">Maïs — Parcelle A1</div><div class="row-sub">2,0 ha · Prévue fin juin 2026</div></div>
-        <div class="row-value">0,8 T</div>
-      </div>
-    </div>
-
-    <div class="section-label">Récoltes stockées</div>
-    <div id="harvest-user-records"></div>
-    <div class="card">
-      <div class="row">
-        <span class="material-symbols-rounded row-icon">warehouse</span>
-        <div class="row-body"><div class="row-title">Maïs sec</div><div class="row-sub">Lot MA-2604 · Magasin principal</div></div>
-        <div><div class="row-value">420 kg</div><span class="badge badge-green" style="display:block;margin-top:4px">Bon état</span></div>
-      </div>
-      <div class="row">
-        <span class="material-symbols-rounded row-icon">inventory_2</span>
-        <div class="row-body"><div class="row-title">Riz paddy</div><div class="row-sub">Lot RZ-2604 · Séchage terminé</div></div>
-        <div><div class="row-value">260 kg</div><span class="badge badge-orange" style="display:block;margin-top:4px">À vendre</span></div>
-      </div>
-    </div>
-
-    <div class="alert-banner warn">
-      <span class="material-symbols-rounded alert-icon filled">schedule</span>
-      <div><div class="alert-title">Préparer la récolte du manioc</div><div class="alert-msg">Vérifier les sacs et réserver le transport avant le 23 mai.</div></div>
-    </div>
-
     <div class="action-list">
       <button class="action-btn" onclick="goTo('s-recolte-new')"><span class="material-symbols-rounded action-btn-icon">add_circle</span>Enregistrer une récolte<span class="material-symbols-rounded action-btn-arrow">arrow_forward</span></button>
-      <button class="action-btn" onclick="goTo('s-marche')"><span class="material-symbols-rounded action-btn-icon">sell</span>Consulter les prix du marché<span class="material-symbols-rounded action-btn-arrow">arrow_forward</span></button>
     </div>
+    <div class="section-label">Récoltes stockées</div>
+    <div id="harvest-user-records"></div>
+    <div id="recoltes-vide">
+    <div class="empty-state">
+      <span class="material-symbols-rounded empty-state-icon">agriculture</span>
+      <div class="empty-state-title">Aucune récolte enregistrée</div>
+      <p class="empty-state-text">Enregistrez votre premier lot avec le bouton ci-dessus.</p>
+    </div></div>
   </div>
   <nav class="bottom-nav">
     <button class="nav-btn" onclick="goTo('s-home')"><span class="material-symbols-rounded nav-icon">home</span><span class="nav-label">Accueil</span></button>
@@ -638,82 +424,17 @@
     <button class="topbar-action" onclick="goTo('s-calendrier-new')" aria-label="Ajouter un événement"><span class="material-symbols-rounded" style="font-size:22px">add</span></button>
   </div>
   <div class="scroll-area">
-    <div class="calendar-toolbar">
-      <button class="calendar-month-btn" aria-label="Mois précédent"><span class="material-symbols-rounded">chevron_left</span></button>
-      <div class="calendar-month">Mai 2026</div>
-      <button class="calendar-month-btn" aria-label="Mois suivant"><span class="material-symbols-rounded">chevron_right</span></button>
-    </div>
-
-    <div class="calendar-card" aria-label="Calendrier de mai 2026">
-      <div class="calendar-weekdays" aria-hidden="true">
-        <span>Lun</span><span>Mar</span><span>Mer</span><span>Jeu</span><span>Ven</span><span>Sam</span><span>Dim</span>
-      </div>
-      <div class="calendar-grid">
-        <span class="calendar-day muted">27</span><span class="calendar-day muted">28</span><span class="calendar-day muted">29</span><span class="calendar-day muted">30</span>
-        <button class="calendar-day" aria-label="Vendredi 1 mai">1</button>
-        <button class="calendar-day" aria-label="Samedi 2 mai">2</button>
-        <button class="calendar-day" aria-label="Dimanche 3 mai">3</button>
-        <button class="calendar-day" aria-label="Lundi 4 mai">4</button>
-        <button class="calendar-day today" aria-label="Mardi 5 mai, aujourd'hui">5<span class="calendar-dot dot-blue"></span></button>
-        <button class="calendar-day" aria-label="Mercredi 6 mai">6</button>
-        <button class="calendar-day" aria-label="Jeudi 7 mai">7</button>
-        <button class="calendar-day" aria-label="Vendredi 8 mai">8</button>
-        <button class="calendar-day" aria-label="Samedi 9 mai">9</button>
-        <button class="calendar-day" aria-label="Dimanche 10 mai">10</button>
-        <button class="calendar-day" aria-label="Lundi 11 mai">11</button>
-        <button class="calendar-day" aria-label="Mardi 12 mai">12<span class="calendar-dot dot-green"></span></button>
-        <button class="calendar-day" aria-label="Mercredi 13 mai">13</button>
-        <button class="calendar-day" aria-label="Jeudi 14 mai">14</button>
-        <button class="calendar-day" aria-label="Vendredi 15 mai">15</button>
-        <button class="calendar-day" aria-label="Samedi 16 mai">16</button>
-        <button class="calendar-day" aria-label="Dimanche 17 mai">17</button>
-        <button class="calendar-day" aria-label="Lundi 18 mai">18</button>
-        <button class="calendar-day" aria-label="Mardi 19 mai">19</button>
-        <button class="calendar-day" aria-label="Mercredi 20 mai">20<span class="calendar-dot dot-orange"></span></button>
-        <button class="calendar-day" aria-label="Jeudi 21 mai">21</button>
-        <button class="calendar-day" aria-label="Vendredi 22 mai">22</button>
-        <button class="calendar-day" aria-label="Samedi 23 mai">23<span class="calendar-dot dot-teal"></span></button>
-        <button class="calendar-day" aria-label="Dimanche 24 mai">24</button>
-        <button class="calendar-day" aria-label="Lundi 25 mai">25</button>
-        <button class="calendar-day" aria-label="Mardi 26 mai">26</button>
-        <button class="calendar-day" aria-label="Mercredi 27 mai">27</button>
-        <button class="calendar-day" aria-label="Jeudi 28 mai">28</button>
-        <button class="calendar-day" aria-label="Vendredi 29 mai">29</button>
-        <button class="calendar-day" aria-label="Samedi 30 mai">30</button>
-        <button class="calendar-day" aria-label="Dimanche 31 mai">31</button>
-      </div>
-      <div class="calendar-legend" aria-label="Légende">
-        <span><i class="calendar-dot dot-blue"></i>Intervention</span>
-        <span><i class="calendar-dot dot-green"></i>Semis</span>
-        <span><i class="calendar-dot dot-orange"></i>Récolte</span>
-        <span><i class="calendar-dot dot-teal"></i>Préparation</span>
-      </div>
-    </div>
-
-    <div class="section-label">À venir</div>
-    <div id="calendar-user-events"></div>
-    <div class="card">
-      <div class="row">
-        <span class="material-symbols-rounded row-icon" style="color:var(--primary)">grass</span>
-        <div class="row-body"><div class="row-title">Semis de haricots — Parcelle C1</div><div class="row-sub">12 mai · Sol humide attendu après les pluies</div></div>
-        <span class="badge badge-green">Semis</span>
-      </div>
-      <div class="row">
-        <span class="material-symbols-rounded row-icon" style="color:var(--tertiary)">agriculture</span>
-        <div class="row-body"><div class="row-title">Récolte manioc — Parcelle B1</div><div class="row-sub">20 mai · Préparer sacs et transport</div></div>
-        <span class="badge badge-orange">Récolte</span>
-      </div>
-      <div class="row">
-        <span class="material-symbols-rounded row-icon" style="color:var(--teal)">inventory_2</span>
-        <div class="row-body"><div class="row-title">Contrôle du stockage</div><div class="row-sub">23 mai · Vérifier humidité des lots</div></div>
-        <span class="badge badge-teal">Préparer</span>
-      </div>
-    </div>
-
-    <div class="action-list">
+    <div class="action-list" style="padding-top:14px">
       <button class="action-btn" onclick="goTo('s-calendrier-new')"><span class="material-symbols-rounded action-btn-icon">add_circle</span>Planifier un événement<span class="material-symbols-rounded action-btn-arrow">arrow_forward</span></button>
-      <button class="action-btn" onclick="goTo('s-recoltes')"><span class="material-symbols-rounded action-btn-icon">agriculture</span>Ouvrir le suivi des récoltes<span class="material-symbols-rounded action-btn-arrow">arrow_forward</span></button>
     </div>
+    <div class="section-label">Événements</div>
+    <div id="calendar-user-events"></div>
+    <div id="calendrier-vide">
+    <div class="empty-state">
+      <span class="material-symbols-rounded empty-state-icon">calendar_month</span>
+      <div class="empty-state-title">Aucun événement planifié</div>
+      <p class="empty-state-text">Planifiez vos semis, interventions et récoltes.</p>
+    </div></div>
   </div>
   <nav class="bottom-nav">
     <button class="nav-btn" onclick="goTo('s-home')"><span class="material-symbols-rounded nav-icon">home</span><span class="nav-label">Accueil</span></button>
@@ -783,47 +504,10 @@
     <div><div class="topbar-title">Parcelle A1 — Maïs</div><div class="topbar-sub">Champ Nord · 2,0 ha</div></div>
   </div>
   <div class="scroll-area">
-    <div class="gauge-grid">
-      <div class="gauge-card"><div class="gauge-value" style="color:var(--info)">68%</div><div class="gauge-label">Humidité sol</div><div class="gauge-bar"><div class="gauge-fill" style="width:68%;background:var(--info)"></div></div></div>
-      <div class="gauge-card"><div class="gauge-value" style="color:var(--primary)">6.2</div><div class="gauge-label">pH sol</div><div class="gauge-bar"><div class="gauge-fill" style="width:62%;background:var(--primary)"></div></div></div>
-      <div class="gauge-card"><div class="gauge-value" style="color:var(--tertiary)">34°C</div><div class="gauge-label">Temp. sol</div><div class="gauge-bar"><div class="gauge-fill" style="width:68%;background:var(--tertiary)"></div></div></div>
-    </div>
-    <div class="card">
-      <div class="card-head">Historique des interventions</div>
-      <div class="row">
-        <span class="material-symbols-rounded row-icon">science</span>
-        <div class="row-body"><div class="row-title">NPK 20-10-10 appliqué</div><div class="row-sub">28 avr. 2026 · 50 kg/ha</div></div>
-        <span class="badge badge-green">Fait</span>
-      </div>
-      <div class="row">
-        <span class="material-symbols-rounded row-icon">water_drop</span>
-        <div class="row-body"><div class="row-title">Irrigation goutte-à-goutte</div><div class="row-sub">2 mai 2026 · 3h</div></div>
-        <span class="badge badge-green">Fait</span>
-      </div>
-      <div class="row">
-        <span class="material-symbols-rounded row-icon">bug_report</span>
-        <div class="row-body"><div class="row-title">Traitement chenilles légionnaires</div><div class="row-sub">20 avr. 2026 · Pyréthrine 2L/ha</div></div>
-        <span class="badge badge-green">Fait</span>
-      </div>
-    </div>
-    <div class="card">
-      <div class="card-head">Prévision rendement</div>
-      <div class="row">
-        <span class="material-symbols-rounded row-icon">agriculture</span>
-        <div class="row-body"><div class="row-title">Rendement estimé</div><div class="row-sub">Basé sur stade + météo + sol</div></div>
-        <div class="row-value text-green">3,2 T/ha</div>
-      </div>
-      <div class="row">
-        <span class="material-symbols-rounded row-icon">savings</span>
-        <div class="row-body"><div class="row-title">Valeur estimée à 350 FC/kg</div><div class="row-sub">Récolte fin juin 2026</div></div>
-        <div class="row-value text-green">2 240k FC</div>
-      </div>
-    </div>
-    <div class="action-list">
-      <button class="action-btn"><span class="material-symbols-rounded action-btn-icon">add</span>Enregistrer une intervention<span class="material-symbols-rounded action-btn-arrow">arrow_forward</span></button>
-      <button class="action-btn" onclick="askAI('Maïs A1: 72% cycle, floraison, pH 6.2, humidité 68%, temp sol 34°C. Rendement estimé 3.2T/ha. Que faire maintenant pour maximiser et sécuriser la récolte?')">
-        <span class="material-symbols-rounded action-btn-icon filled">smart_toy</span>Diagnostic IA complet<span class="material-symbols-rounded action-btn-arrow">arrow_forward</span>
-      </button>
+    <div class="empty-state">
+      <span class="material-symbols-rounded empty-state-icon">grass</span>
+      <div class="empty-state-title">Aucune parcelle</div>
+      <p class="empty-state-text">Ce module n'enregistre pas encore de données. Il sera activé dans une prochaine version de l'application.</p>
     </div>
   </div>
   <nav class="bottom-nav">
@@ -845,71 +529,10 @@
     <div><div class="topbar-title">Élevage</div><div class="topbar-sub">Gestion du troupeau</div></div>
   </div>
   <div class="scroll-area">
-    <!-- Image — élevage bovin Afrique -->
-    <div style="position:relative;height:120px;overflow:hidden">
-      <img src="https://images.unsplash.com/photo-1548550023-2bdb3c5beed7?w=460&h=130&fit=crop&crop=center&auto=format&q=70"
-           alt="Élevage bovin" style="width:100%;height:100%;object-fit:cover;object-position:center 45%">
-      <div style="position:absolute;inset:0;background:linear-gradient(to bottom,transparent 30%,rgba(15,50,25,0.55) 100%)"></div>
-      <div style="position:absolute;bottom:10px;left:14px;color:white">
-        <div style="font-size:13px;font-weight:700;text-shadow:0 1px 3px rgba(0,0,0,0.6)">🐄 15 Bovins · 🐐 5 Chèvres · 🐔 40 Volailles</div>
-        <div style="font-size:11px;opacity:0.9;margin-top:2px">2 alertes sanitaires actives</div>
-      </div>
-    </div>
-    <div class="metric-grid" style="padding-top:10px">
-      <div class="metric-card"><div class="metric-label">Total animaux</div><div class="metric-value">60</div><div class="metric-sub">Bovins · Chèvres · Volailles</div></div>
-      <div class="metric-card"><div class="metric-label">Alertes santé</div><div class="metric-value" style="color:var(--error)">2</div><div class="metric-sub">Action requise</div></div>
-    </div>
-    <div class="card">
-      <div class="card-head">Bovins (15 têtes)</div>
-      <div class="row">
-        <span class="material-symbols-rounded row-icon filled" style="color:var(--error)">vaccines</span>
-        <div class="row-body"><div class="row-title">Vaccination CBPP due dans 2 jours</div><div class="row-sub">Contacter Dr. Mukeba — +243 81 234 5678</div></div>
-        <span class="badge badge-red">Urgent</span>
-      </div>
-      <div class="row">
-        <span class="material-symbols-rounded row-icon">scale</span>
-        <div class="row-body"><div class="row-title">Poids moyen</div><div class="row-sub">Pesée le 1er mai 2026</div></div>
-        <div class="row-value">285 kg</div>
-      </div>
-      <div class="row">
-        <span class="material-symbols-rounded row-icon">grass</span>
-        <div class="row-body"><div class="row-title">Alimentation — stock OK</div><div class="row-sub">Fourrage + concentré</div></div>
-        <span class="badge badge-green">Normal</span>
-      </div>
-    </div>
-    <div class="card">
-      <div class="card-head">Chèvres (5 têtes)</div>
-      <div class="row">
-        <span class="material-symbols-rounded row-icon">pregnant_woman</span>
-        <div class="row-body"><div class="row-title">3 chèvres en gestation</div><div class="row-sub">Mise bas prévue 20 mai 2026</div></div>
-        <span class="badge badge-orange">Surveiller</span>
-      </div>
-      <div class="row">
-        <span class="material-symbols-rounded row-icon">water_full</span>
-        <div class="row-body"><div class="row-title">Production lait ce mois</div></div>
-        <div class="row-value">42 L</div>
-      </div>
-    </div>
-    <div class="card">
-      <div class="card-head">Volailles (40 têtes)</div>
-      <div class="row">
-        <span class="material-symbols-rounded row-icon">egg</span>
-        <div class="row-body"><div class="row-title">Production cette semaine</div></div>
-        <div class="row-value">210 œufs</div>
-      </div>
-      <div class="row">
-        <span class="material-symbols-rounded row-icon">calendar_month</span>
-        <div class="row-body"><div class="row-title">Prochain déparasitage</div><div class="row-sub">Dans 12 jours</div></div>
-        <span class="badge badge-blue">Planifié</span>
-      </div>
-    </div>
-    <div class="action-list">
-      <button class="action-btn" onclick="goTo('s-sanitaire')"><span class="material-symbols-rounded action-btn-icon">local_hospital</span>Registre sanitaire complet<span class="material-symbols-rounded action-btn-arrow">arrow_forward</span></button>
-      <button class="action-btn" onclick="goTo('s-alimentation')"><span class="material-symbols-rounded action-btn-icon">restaurant</span>Plan d'alimentation hebdomadaire<span class="material-symbols-rounded action-btn-arrow">arrow_forward</span></button>
-      <button class="action-btn" onclick="goTo('s-croissance')"><span class="material-symbols-rounded action-btn-icon">bar_chart</span>Courbe de croissance / poids<span class="material-symbols-rounded action-btn-arrow">arrow_forward</span></button>
-      <button class="action-btn" onclick="askAI('15 bovins: vaccination CBPP dans 2 jours. 5 chèvres dont 3 gestantes (mise bas 20 mai). 40 volailles OK. Quelles sont mes priorités sanitaires et comment organiser la semaine?')">
-        <span class="material-symbols-rounded action-btn-icon filled">smart_toy</span>Plan vétérinaire IA<span class="material-symbols-rounded action-btn-arrow">arrow_forward</span>
-      </button>
+    <div class="empty-state">
+      <span class="material-symbols-rounded empty-state-icon">pets</span>
+      <div class="empty-state-title">Aucun animal enregistré</div>
+      <p class="empty-state-text">Ce module n'enregistre pas encore de données. Il sera activé dans une prochaine version de l'application.</p>
     </div>
   </div>
   <nav class="bottom-nav">
@@ -932,32 +555,10 @@
     <button class="topbar-action" onclick="goTo('s-newjournal')" aria-label="Ajouter un soin"><span class="material-symbols-rounded" style="font-size:22px">add</span></button>
   </div>
   <div class="scroll-area">
-    <div class="metric-grid" style="padding-top:14px">
-      <div class="metric-card"><div class="metric-label">Animaux suivis</div><div class="metric-value">60</div><div class="metric-sub">3 espèces</div></div>
-      <div class="metric-card"><div class="metric-label">Alertes actives</div><div class="metric-value" style="color:var(--error)">2</div><div class="metric-sub">Action requise</div></div>
-    </div>
-    <div class="alert-banner danger">
-      <span class="material-symbols-rounded alert-icon filled">vaccines</span>
-      <div><div class="alert-title">Vaccination CBPP dans 2 jours</div><div class="alert-msg">15 bovins concernés · Contacter Dr. Mukeba pour confirmer le passage.</div></div>
-    </div>
-    <div class="section-label">Suivi par espèce</div>
-    <div class="card">
-      <div class="card-head"><span>Bovins · 15 têtes</span><span class="badge badge-red">Urgent</span></div>
-      <div class="row"><span class="material-symbols-rounded row-icon filled" style="color:var(--error)">vaccines</span><div class="row-body"><div class="row-title">Vaccin CBPP</div><div class="row-sub">Prochaine dose · 7 mai 2026</div></div><span class="badge badge-red">À faire</span></div>
-      <div class="row"><span class="material-symbols-rounded row-icon">health_and_safety</span><div class="row-body"><div class="row-title">État général</div><div class="row-sub">Dernier contrôle · 1er mai 2026</div></div><span class="badge badge-green">Normal</span></div>
-    </div>
-    <div class="card">
-      <div class="card-head"><span>Chèvres · 5 têtes</span><span class="badge badge-orange">Surveiller</span></div>
-      <div class="row"><span class="material-symbols-rounded row-icon">pregnant_woman</span><div class="row-body"><div class="row-title">3 gestations suivies</div><div class="row-sub">Mise bas prévue · 20 mai 2026</div></div><span class="badge badge-orange">Suivi</span></div>
-      <div class="row"><span class="material-symbols-rounded row-icon">event</span><div class="row-body"><div class="row-title">Déparasitage</div><div class="row-sub">Prochaine intervention · 12 mai</div></div><span class="badge badge-blue">Planifié</span></div>
-    </div>
-    <div class="card">
-      <div class="card-head">Volailles · 40 têtes</div>
-      <div class="row"><span class="material-symbols-rounded row-icon">egg</span><div class="row-body"><div class="row-title">État du poulailler</div><div class="row-sub">Aucun symptôme signalé</div></div><span class="badge badge-green">Normal</span></div>
-    </div>
-    <div class="action-list">
-      <button class="action-btn" onclick="goTo('s-newjournal')"><span class="material-symbols-rounded action-btn-icon">add_circle</span>Enregistrer un soin ou vaccin<span class="material-symbols-rounded action-btn-arrow">arrow_forward</span></button>
-      <button class="action-btn" onclick="askAI('Registre sanitaire: 15 bovins à vacciner contre CBPP dans 2 jours, 3 chèvres gestantes, 40 volailles sans symptôme. Organise un plan sanitaire priorisé.')"><span class="material-symbols-rounded action-btn-icon filled">smart_toy</span>Plan sanitaire IA<span class="material-symbols-rounded action-btn-arrow">arrow_forward</span></button>
+    <div class="empty-state">
+      <span class="material-symbols-rounded empty-state-icon">vaccines</span>
+      <div class="empty-state-title">Aucun soin enregistré</div>
+      <p class="empty-state-text">Ce module n'enregistre pas encore de données. Il sera activé dans une prochaine version de l'application.</p>
     </div>
   </div>
   <nav class="bottom-nav"><button class="nav-btn" onclick="goTo('s-home')"><span class="material-symbols-rounded nav-icon">home</span><span class="nav-label">Accueil</span></button><button class="nav-btn active" onclick="goTo('s-elevage')"><span class="material-symbols-rounded nav-icon">pets</span><span class="nav-label">Élevage</span></button><button class="nav-btn" onclick="goTo('s-finances')"><span class="material-symbols-rounded nav-icon">savings</span><span class="nav-label">Finances</span></button><button class="nav-btn" onclick="goTo('s-marche')"><span class="material-symbols-rounded nav-icon">trending_up</span><span class="nav-label">Marché</span></button><button class="nav-btn" onclick="goTo('s-comm')"><span class="material-symbols-rounded nav-icon">groups</span><span class="nav-label">Forum</span></button></nav>
@@ -973,19 +574,11 @@
     <div><div class="topbar-title">Plan d'alimentation</div><div class="topbar-sub">Semaine du 5 au 11 mai 2026</div></div>
   </div>
   <div class="scroll-area">
-    <div class="metric-grid" style="padding-top:14px"><div class="metric-card"><div class="metric-label">Fourrage prévu</div><div class="metric-value">420 kg</div><div class="metric-sub">Bovins et chèvres</div></div><div class="metric-card"><div class="metric-label">Budget semaine</div><div class="metric-value">28 500 FC</div><div class="metric-sub">Stock disponible</div></div></div>
-    <div class="alert-banner info"><span class="material-symbols-rounded alert-icon filled">restaurant</span><div><div class="alert-title">Ration adaptée à la saison sèche</div><div class="alert-msg">Maintenir l'eau à volonté et compléter le fourrage avec 8 kg de concentré par jour.</div></div></div>
-    <div class="section-label">Planning de la semaine</div>
-    <div class="card">
-      <div class="row"><span class="material-symbols-rounded row-icon">today</span><div class="row-body"><div class="row-title">Aujourd'hui · Mardi 5 mai</div><div class="row-sub">Fourrage 60 kg · Concentré 8 kg · Eau 180 L</div></div><span class="badge badge-green">Planifié</span></div>
-      <div class="row"><span class="material-symbols-rounded row-icon">event</span><div class="row-body"><div class="row-title">Mercredi 6 mai</div><div class="row-sub">Fourrage 60 kg · Complément minéral 1,5 kg</div></div><span class="badge badge-blue">À venir</span></div>
-      <div class="row"><span class="material-symbols-rounded row-icon">event</span><div class="row-body"><div class="row-title">Jeudi 7 mai</div><div class="row-sub">Fourrage 60 kg · Contrôle poids des bovins</div></div><span class="badge badge-blue">À venir</span></div>
-      <div class="row"><span class="material-symbols-rounded row-icon">event</span><div class="row-body"><div class="row-title">Vendredi 8 mai</div><div class="row-sub">Fourrage 60 kg · Aliment ponte 12 kg</div></div><span class="badge badge-blue">À venir</span></div>
-      <div class="row"><span class="material-symbols-rounded row-icon">event</span><div class="row-body"><div class="row-title">Samedi 9 mai</div><div class="row-sub">Fourrage 60 kg · Eau 180 L</div></div><span class="badge badge-blue">À venir</span></div>
-      <div class="row"><span class="material-symbols-rounded row-icon">event</span><div class="row-body"><div class="row-title">Dimanche 10 mai</div><div class="row-sub">Fourrage 60 kg · Complément chèvres 3 kg</div></div><span class="badge badge-blue">À venir</span></div>
-      <div class="row"><span class="material-symbols-rounded row-icon">event</span><div class="row-body"><div class="row-title">Lundi 11 mai</div><div class="row-sub">Fourrage 60 kg · Inventaire du stock</div></div><span class="badge badge-blue">À venir</span></div>
+    <div class="empty-state">
+      <span class="material-symbols-rounded empty-state-icon">grass</span>
+      <div class="empty-state-title">Aucune ration enregistrée</div>
+      <p class="empty-state-text">Ce module n'enregistre pas encore de données. Il sera activé dans une prochaine version de l'application.</p>
     </div>
-    <div class="action-list"><button class="action-btn" onclick="goTo('s-stocks')"><span class="material-symbols-rounded action-btn-icon">inventory_2</span>Vérifier les stocks d'aliments<span class="material-symbols-rounded action-btn-arrow">arrow_forward</span></button><button class="action-btn" onclick="askAI('Crée un plan alimentaire hebdomadaire pour 15 bovins, 5 chèvres dont 3 gestantes et 40 volailles, avec fourrage, concentré, eau et budget limité.')"><span class="material-symbols-rounded action-btn-icon filled">smart_toy</span>Optimiser le plan avec l'IA<span class="material-symbols-rounded action-btn-arrow">arrow_forward</span></button></div>
   </div>
   <nav class="bottom-nav"><button class="nav-btn" onclick="goTo('s-home')"><span class="material-symbols-rounded nav-icon">home</span><span class="nav-label">Accueil</span></button><button class="nav-btn active" onclick="goTo('s-elevage')"><span class="material-symbols-rounded nav-icon">pets</span><span class="nav-label">Élevage</span></button><button class="nav-btn" onclick="goTo('s-finances')"><span class="material-symbols-rounded nav-icon">savings</span><span class="nav-label">Finances</span></button><button class="nav-btn" onclick="goTo('s-marche')"><span class="material-symbols-rounded nav-icon">trending_up</span><span class="nav-label">Marché</span></button><button class="nav-btn" onclick="goTo('s-comm')"><span class="material-symbols-rounded nav-icon">groups</span><span class="nav-label">Forum</span></button></nav>
 </section>
@@ -1000,12 +593,11 @@
     <div><div class="topbar-title">Croissance et poids</div><div class="topbar-sub">Suivi du troupeau bovin</div></div>
   </div>
   <div class="scroll-area">
-    <div class="metric-grid" style="padding-top:14px"><div class="metric-card"><div class="metric-label">Poids moyen</div><div class="metric-value">285 kg</div><div class="metric-sub">+12 kg depuis mars</div></div><div class="metric-card"><div class="metric-label">Objectif moyen</div><div class="metric-value">320 kg</div><div class="metric-sub">Progression 89%</div></div></div>
-    <div class="card"><div class="card-head"><span>Poids moyen des bovins</span><span class="badge badge-green">+4,4%</span></div><div class="chart-wrap"><div class="chart-bars"><div class="chart-bar" style="height:58%"></div><div class="chart-bar" style="height:64%"></div><div class="chart-bar" style="height:70%"></div><div class="chart-bar" style="height:76%"></div><div class="chart-bar" style="height:82%"></div><div class="chart-bar highlight" style="height:89%"></div></div><div class="chart-labels"><div class="chart-label">Déc</div><div class="chart-label">Jan</div><div class="chart-label">Fév</div><div class="chart-label">Mar</div><div class="chart-label">Avr</div><div class="chart-label">Mai</div></div></div></div>
-    <div class="section-label">Dernières pesées</div>
-    <div class="card"><div class="row"><span class="material-symbols-rounded row-icon">scale</span><div class="row-body"><div class="row-title">BOV-001 · Mâle adulte</div><div class="row-sub">1er mai 2026 · +15 kg depuis mars</div></div><div class="row-value text-green">310 kg</div></div><div class="row"><span class="material-symbols-rounded row-icon">scale</span><div class="row-body"><div class="row-title">BOV-007 · Femelle adulte</div><div class="row-sub">1er mai 2026 · +9 kg depuis mars</div></div><div class="row-value text-green">285 kg</div></div><div class="row"><span class="material-symbols-rounded row-icon">scale</span><div class="row-body"><div class="row-title">BOV-012 · Jeune bovin</div><div class="row-sub">1er mai 2026 · Croissance normale</div></div><div class="row-value text-green">240 kg</div></div></div>
-    <div class="alert-banner info"><span class="material-symbols-rounded alert-icon filled">trending_up</span><div><div class="alert-title">Croissance régulière</div><div class="alert-msg">La ration actuelle permet un gain moyen de 0,6 kg par jour.</div></div></div>
-    <div class="action-list"><button class="action-btn" onclick="goTo('s-newjournal')"><span class="material-symbols-rounded action-btn-icon">add_circle</span>Enregistrer une pesée<span class="material-symbols-rounded action-btn-arrow">arrow_forward</span></button><button class="action-btn" onclick="askAI('Mes bovins pèsent en moyenne 285 kg, avec un gain de 12 kg depuis mars et un objectif de 320 kg. Comment optimiser la croissance sans dépasser mon budget alimentaire?')"><span class="material-symbols-rounded action-btn-icon filled">smart_toy</span>Analyser la croissance avec l'IA<span class="material-symbols-rounded action-btn-arrow">arrow_forward</span></button></div>
+    <div class="empty-state">
+      <span class="material-symbols-rounded empty-state-icon">monitoring</span>
+      <div class="empty-state-title">Aucune pesée enregistrée</div>
+      <p class="empty-state-text">Ce module n'enregistre pas encore de données. Il sera activé dans une prochaine version de l'application.</p>
+    </div>
   </div>
   <nav class="bottom-nav"><button class="nav-btn" onclick="goTo('s-home')"><span class="material-symbols-rounded nav-icon">home</span><span class="nav-label">Accueil</span></button><button class="nav-btn active" onclick="goTo('s-elevage')"><span class="material-symbols-rounded nav-icon">pets</span><span class="nav-label">Élevage</span></button><button class="nav-btn" onclick="goTo('s-finances')"><span class="material-symbols-rounded nav-icon">savings</span><span class="nav-label">Finances</span></button><button class="nav-btn" onclick="goTo('s-marche')"><span class="material-symbols-rounded nav-icon">trending_up</span><span class="nav-label">Marché</span></button><button class="nav-btn" onclick="goTo('s-comm')"><span class="material-symbols-rounded nav-icon">groups</span><span class="nav-label">Forum</span></button></nav>
 </section>
@@ -1021,98 +613,10 @@
     <span class="topbar-action"><span class="material-symbols-rounded" style="font-size:22px">add</span></span>
   </div>
   <div class="scroll-area">
-    <div class="tabs">
-      <button class="tab active" onclick="switchTab(this,'intrants')">Intrants</button>
-      <button class="tab" onclick="switchTab(this,'recoltes')">Récoltes stockées</button>
-      <button class="tab" onclick="switchTab(this,'materiel')">Matériel</button>
-    </div>
-
-    <div data-tab="intrants">
-      <div class="section-label">Engrais &amp; Produits phytosanitaires</div>
-      <div class="card">
-        <div class="row">
-          <span class="material-symbols-rounded row-icon">science</span>
-          <div class="row-body"><div class="row-title">NPK 20-10-10</div><div class="row-sub">Utilisé: 50 kg cette semaine</div></div>
-          <div><div class="row-value">80 kg</div><span class="badge badge-orange" style="display:block;margin-top:4px">Stock faible</span></div>
-        </div>
-        <div style="padding:0 16px 12px">
-          <div class="progress-wrap"><div class="progress-fill warn" style="width:27%"></div></div>
-          <div style="font-size:10.5px;color:var(--on-surface-var);margin-top:4px">27% restant — commander sous 5 jours</div>
-        </div>
-        <div class="row">
-          <span class="material-symbols-rounded row-icon">eco</span>
-          <div class="row-body"><div class="row-title">Urée 46%</div><div class="row-sub">Engrais azoté</div></div>
-          <div><div class="row-value">150 kg</div><span class="badge badge-green" style="display:block;margin-top:4px">OK</span></div>
-        </div>
-        <div class="row">
-          <span class="material-symbols-rounded row-icon">biotech</span>
-          <div class="row-body"><div class="row-title">Pyréthrine insecticide</div><div class="row-sub">Traitement chenilles légionnaires</div></div>
-          <div><div class="row-value">2,5 L</div><span class="badge badge-red" style="display:block;margin-top:4px">Rupture proche</span></div>
-        </div>
-        <div class="row">
-          <span class="material-symbols-rounded row-icon">medication</span>
-          <div class="row-body"><div class="row-title">Vaccin CBPP bovin</div><div class="row-sub">Réfrigéré · 18 doses</div></div>
-          <div><div class="row-value">18 doses</div><span class="badge badge-green" style="display:block;margin-top:4px">OK</span></div>
-        </div>
-      </div>
-      <div class="action-list">
-        <button class="action-btn"><span class="material-symbols-rounded action-btn-icon">shopping_cart</span>Créer une commande fournisseur<span class="material-symbols-rounded action-btn-arrow">arrow_forward</span></button>
-        <button class="action-btn" onclick="askAI('Stock NPK: 80kg restants (27%), pyréthrine: 2.5L quasi épuisé. Cultures: maïs 2ha, riz 1.8ha, manioc 0.5ha. Quelles quantités commander pour les 3 prochains mois?')">
-          <span class="material-symbols-rounded action-btn-icon filled">smart_toy</span>Calculer les besoins IA<span class="material-symbols-rounded action-btn-arrow">arrow_forward</span>
-        </button>
-      </div>
-    </div>
-
-    <div data-tab="recoltes" style="display:none">
-      <div class="card" style="margin-top:12px">
-        <div class="card-head">Stocks de récolte</div>
-        <div class="row">
-          <span class="material-symbols-rounded row-icon">agriculture</span>
-          <div class="row-body"><div class="row-title">Maïs séché</div><div class="row-sub">Silo A · Récolte mars 2026</div></div>
-          <div class="row-value">320 kg</div>
-        </div>
-        <div class="row">
-          <span class="material-symbols-rounded row-icon">compost</span>
-          <div class="row-body"><div class="row-title">Manioc frais</div><div class="row-sub">Entreposage ombragé · Périssable !</div></div>
-          <div><div class="row-value">180 kg</div><span class="badge badge-orange" style="display:block;margin-top:4px">5 jours max</span></div>
-        </div>
-        <div class="row">
-          <span class="material-symbols-rounded row-icon">egg</span>
-          <div class="row-body"><div class="row-title">Œufs de poule</div><div class="row-sub">Collecte semaine courante</div></div>
-          <div><div class="row-value">210 u.</div><span class="badge badge-green" style="display:block;margin-top:4px">Frais</span></div>
-        </div>
-      </div>
-      <div class="action-list">
-        <button class="action-btn" onclick="askAI('180kg manioc frais périssable dans 5 jours, 210 œufs frais. Prix marché: manioc 450FC/kg, œufs 150FC/u. Comment vendre rapidement et rentablement?')">
-          <span class="material-symbols-rounded action-btn-icon filled">smart_toy</span>Stratégie vente urgente IA<span class="material-symbols-rounded action-btn-arrow">arrow_forward</span>
-        </button>
-      </div>
-    </div>
-
-    <div data-tab="materiel" style="display:none">
-      <div class="card" style="margin-top:12px">
-        <div class="card-head">Équipements agricoles</div>
-        <div class="row">
-          <span class="material-symbols-rounded row-icon">agriculture</span>
-          <div class="row-body"><div class="row-title">Motoculteur Honda F220</div><div class="row-sub">Révision: 10 avr. 2026</div></div>
-          <span class="badge badge-green">Opérationnel</span>
-        </div>
-        <div class="row">
-          <span class="material-symbols-rounded row-icon">water_drop</span>
-          <div class="row-body"><div class="row-title">Pompe à eau immergée</div><div class="row-sub">Débit: 1 200 L/h</div></div>
-          <span class="badge badge-green">OK</span>
-        </div>
-        <div class="row">
-          <span class="material-symbols-rounded row-icon">build</span>
-          <div class="row-body"><div class="row-title">Pulvérisateur 15L</div><div class="row-sub">Joint à remplacer</div></div>
-          <span class="badge badge-orange">À réparer</span>
-        </div>
-        <div class="row">
-          <span class="material-symbols-rounded row-icon">bolt</span>
-          <div class="row-body"><div class="row-title">Groupe électrogène 5kW</div><div class="row-sub">Carburant: 8L restant</div></div>
-          <span class="badge badge-red">Faible</span>
-        </div>
-      </div>
+    <div class="empty-state">
+      <span class="material-symbols-rounded empty-state-icon">inventory_2</span>
+      <div class="empty-state-title">Aucun stock enregistré</div>
+      <p class="empty-state-text">Ce module n'enregistre pas encore de données. Il sera activé dans une prochaine version de l'application.</p>
     </div>
   </div>
   <nav class="bottom-nav">
@@ -1131,34 +635,27 @@
 <section class="screen" id="s-finances">
   <div class="topbar">
     <button class="topbar-back" onclick="goTo('s-home')"><span class="material-symbols-rounded" style="font-size:20px">arrow_back</span></button>
-    <div><div class="topbar-title">Finances</div><div class="topbar-sub">Comptabilité agricole — Mai 2026</div></div>
+    <div><div class="topbar-title">Finances</div><div class="topbar-sub" id="fin-mois">Comptabilité agricole</div></div>
   </div>
   <div class="scroll-area">
     <div class="metric-grid">
-      <div class="metric-card"><div class="metric-label">Revenus mai</div><div class="metric-value text-green">209 500 FC</div><div class="metric-sub">↑ +18% vs avril</div></div>
-      <div class="metric-card"><div class="metric-label">Dépenses mai</div><div class="metric-value" style="color:var(--error)">67 200 FC</div><div class="metric-sub">Intrants + main d'œuvre</div></div>
+      <div class="metric-card"><div class="metric-label">Ventes du mois</div><div class="metric-value text-green" id="fin-revenus-mois">0 FC</div><div class="metric-sub" id="fin-revenus-sub">Aucune vente ce mois</div></div>
+      <div class="metric-card"><div class="metric-label">Dépenses</div><div class="metric-value" style="color:var(--on-surface-var);font-size:16px">Non suivies</div><div class="metric-sub">Module à venir</div></div>
     </div>
-    <div id="sale-user-records"></div>
-    <div class="card">
-      <div class="card-head">Compte de résultat — Mai 2026</div>
-      <div class="pl-row"><div class="pl-label">Vente Maïs (50 kg)</div><div class="pl-amount pl-pos">+17 500 FC</div></div>
-      <div class="pl-row"><div class="pl-label">Vente Manioc (100 kg)</div><div class="pl-amount pl-pos">+45 000 FC</div></div>
-      <div class="pl-row"><div class="pl-label">Vente Œufs (840 u.)</div><div class="pl-amount pl-pos">+126 000 FC</div></div>
-      <div class="pl-row"><div class="pl-label">Lait chèvres (42 L)</div><div class="pl-amount pl-pos">+21 000 FC</div></div>
-      <div style="height:0.5px;background:var(--outline-variant);margin:2px 16px"></div>
-      <div class="pl-row"><div class="pl-label">Engrais NPK acheté</div><div class="pl-amount pl-neg">-15 000 FC</div></div>
-      <div class="pl-row"><div class="pl-label">Main d'œuvre (3 pers.)</div><div class="pl-amount pl-neg">-24 000 FC</div></div>
-      <div class="pl-row"><div class="pl-label">Carburant &amp; transport</div><div class="pl-amount pl-neg">-9 200 FC</div></div>
-      <div class="pl-row"><div class="pl-label">Produits vétérinaires</div><div class="pl-amount pl-neg">-19 000 FC</div></div>
-      <div class="pl-row total"><div class="pl-label fw-500">Bénéfice net</div><div class="pl-amount pl-pos" style="font-size:15px">+142 300 FC</div></div>
-    </div>
+    <div id="fin-par-produit"></div>
     <div class="action-list">
       <button class="action-btn" onclick="goTo('s-nouvelle-vente')"><span class="material-symbols-rounded action-btn-icon">add</span>Enregistrer une vente<span class="material-symbols-rounded action-btn-arrow">arrow_forward</span></button>
-      <button class="action-btn"><span class="material-symbols-rounded action-btn-icon">remove</span>Enregistrer une dépense<span class="material-symbols-rounded action-btn-arrow">arrow_forward</span></button>
       <button class="action-btn" onclick="goTo('s-credit')"><span class="material-symbols-rounded action-btn-icon">account_balance</span>Simuler un crédit agricole<span class="material-symbols-rounded action-btn-arrow">arrow_forward</span></button>
-      <button class="action-btn" onclick="askAI('Ma ferme gagne 142 300 FC/mois net. Revenus: maïs 17 500, manioc 45 000, œufs 126 000, lait 21 000. Dépenses: intrants 15k, main-oeuvre 24k, carburant 9k, vétérinaire 19k. Comment optimiser ma rentabilité et dans quoi réinvestir?')">
-        <span class="material-symbols-rounded action-btn-icon filled">smart_toy</span>Analyse rentabilité IA<span class="material-symbols-rounded action-btn-arrow">arrow_forward</span>
-      </button>
+    </div>
+    <div id="sale-user-records"></div>
+    <div id="ventes-vide">
+    <div class="empty-state">
+      <span class="material-symbols-rounded empty-state-icon">savings</span>
+      <div class="empty-state-title">Aucune vente enregistrée</div>
+      <p class="empty-state-text">Vos ventes apparaîtront ici avec leur montant, leur acheteur et leur mode de paiement.</p>
+    </div></div>
+    <div class="action-list" id="finances-ia" hidden>
+      <button class="action-btn" onclick="askAIContexte('finances')"><span class="material-symbols-rounded action-btn-icon filled">smart_toy</span>Analyse de mes ventes par l’IA<span class="material-symbols-rounded action-btn-arrow">arrow_forward</span></button>
     </div>
   </div>
   <nav class="bottom-nav">
@@ -1248,43 +745,10 @@
 <section class="screen" id="s-meteo">
   <div class="topbar">
     <button class="topbar-back" onclick="goTo('s-home')"><span class="material-symbols-rounded" style="font-size:20px">arrow_back</span></button>
-    <div><div class="topbar-title">Météo Agricole</div><div class="topbar-sub">Kasaï · 5 mai 2026</div></div>
+    <div style="flex:1"><div class="topbar-title">Météo Agricole</div><div class="topbar-sub" id="meteo-lieu">Prévisions pour votre ferme</div></div>
   </div>
   <div class="scroll-area">
-    <div class="card">
-      <div class="row">
-        <span class="material-symbols-rounded row-icon" style="color:var(--tertiary)">wb_sunny</span>
-        <div class="row-body"><div class="row-title">Aujourd'hui — Ensoleillé</div><div class="row-sub">Humidité 72% · Vent 12 km/h</div></div>
-        <div class="row-value">28°C</div>
-      </div>
-      <div class="row">
-        <span class="material-symbols-rounded row-icon" style="color:var(--info)">rainy</span>
-        <div class="row-body"><div class="row-title">Demain — Pluie forte</div><div class="row-sub">Précipitations : 45 mm prévus</div></div>
-        <div class="row-value" style="color:var(--info)">24°C</div>
-      </div>
-    </div>
-    <div class="section-label">Prévisions 7 jours</div>
-    <div class="weather-grid">
-      <div class="weather-day today"><div class="weather-day-name">Mar</div><div class="weather-day-icon"><span class="material-symbols-rounded" style="font-size:24px;color:var(--tertiary)">wb_sunny</span></div><div class="weather-day-temp">28°</div><div class="weather-day-rain">0mm</div></div>
-      <div class="weather-day"><div class="weather-day-name">Mer</div><div class="weather-day-icon"><span class="material-symbols-rounded" style="font-size:24px;color:var(--info)">rainy</span></div><div class="weather-day-temp">24°</div><div class="weather-day-rain" style="font-weight:600">45mm</div></div>
-      <div class="weather-day"><div class="weather-day-name">Jeu</div><div class="weather-day-icon"><span class="material-symbols-rounded" style="font-size:24px;color:var(--info)">cloud</span></div><div class="weather-day-temp">26°</div><div class="weather-day-rain">12mm</div></div>
-      <div class="weather-day"><div class="weather-day-name">Ven</div><div class="weather-day-icon"><span class="material-symbols-rounded" style="font-size:24px;color:var(--tertiary)">wb_sunny</span></div><div class="weather-day-temp">29°</div><div class="weather-day-rain">0mm</div></div>
-      <div class="weather-day"><div class="weather-day-name">Sam</div><div class="weather-day-icon"><span class="material-symbols-rounded" style="font-size:24px;color:var(--info)">partly_cloudy_day</span></div><div class="weather-day-temp">27°</div><div class="weather-day-rain">5mm</div></div>
-    </div>
-    <div class="section-label">Impact sur mes cultures</div>
-    <div class="alert-banner warn">
-      <span class="material-symbols-rounded alert-icon filled">water_drop</span>
-      <div><div class="alert-title">Ne pas arroser les 3 prochains jours</div><div class="alert-msg">Pluies suffisantes. Économisez le carburant de la pompe à eau.</div></div>
-    </div>
-    <div class="alert-banner info">
-      <span class="material-symbols-rounded alert-icon filled">calendar_month</span>
-      <div><div class="alert-title">Bon moment pour semer vendredi</div><div class="alert-msg">Après les pluies, sol humide idéal pour de nouveaux semis de haricots.</div></div>
-    </div>
-    <div class="action-list">
-      <button class="action-btn" onclick="askAI('Pluie de 45mm prévue demain sur ma ferme au Kasaï. J\'ai du riz à 35% sur terrain incliné et du maïs en floraison. Que dois-je faire aujourd\'hui pour préparer et protéger mes cultures?')">
-        <span class="material-symbols-rounded action-btn-icon filled">smart_toy</span>Plan d'action avant la pluie IA<span class="material-symbols-rounded action-btn-arrow">arrow_forward</span>
-      </button>
-    </div>
+    <div id="meteo-contenu"><div class="ai-loading" style="padding:20px 14px">Chargement de la météo…</div></div>
   </div>
   <nav class="bottom-nav">
     <button class="nav-btn" onclick="goTo('s-home')"><span class="material-symbols-rounded nav-icon">home</span><span class="nav-label">Accueil</span></button>
@@ -1302,108 +766,18 @@
 <section class="screen" id="s-marche">
   <div class="topbar">
     <button class="topbar-back" onclick="goTo('s-home')"><span class="material-symbols-rounded" style="font-size:20px">arrow_back</span></button>
-    <div><div class="topbar-title">Prix du Marché</div><div class="topbar-sub">Kasaï · Mis à jour aujourd'hui</div></div>
+    <div><div class="topbar-title">Prix du Marché</div><div class="topbar-sub" id="marche-sub">Prix relevés et taux de change</div></div>
   </div>
   <div class="scroll-area">
-    <!-- Image — marché africain, vendeurs de produits agricoles -->
-    <div style="position:relative;height:110px;overflow:hidden">
-      <img src="https://images.unsplash.com/photo-1581291518857-4e27b48ff24e?w=460&h=120&fit=crop&crop=center&auto=format&q=70"
-           alt="Marché agricole" style="width:100%;height:100%;object-fit:cover;object-position:center 35%">
-      <div style="position:absolute;inset:0;background:linear-gradient(to bottom,rgba(0,0,0,0.1) 0%,rgba(15,50,25,0.55) 100%)"></div>
-      <div style="position:absolute;bottom:10px;left:14px;color:white">
-        <div style="font-size:12px;font-weight:700;text-shadow:0 1px 3px rgba(0,0,0,0.5)">Marché Mbuji-Mayi · Mis à jour aujourd'hui</div>
-        <div style="font-size:11px;opacity:0.9;margin-top:2px">Prix en Francs Congolais (FC)</div>
-      </div>
+    <div class="section-label">Taux de change</div>
+    <div id="marche-change"></div>
+    <div class="section-label">Prix relevés sur les marchés</div>
+    <div class="action-list" id="marche-ajout" hidden>
+      <button class="action-btn" onclick="goTo('s-prix-new')"><span class="material-symbols-rounded action-btn-icon">add_circle</span>Saisir un relevé de prix<span class="material-symbols-rounded action-btn-arrow">arrow_forward</span></button>
     </div>
-    <div class="tabs">
-      <button class="tab active" onclick="switchTab(this,'prix')">Prix live</button>
-      <button class="tab" onclick="switchTab(this,'acheteurs')">Acheteurs</button>
-      <button class="tab" onclick="switchTab(this,'tendances')">Tendances</button>
-    </div>
-    <div data-tab="prix">
-      <div class="card" style="margin-top:12px">
-        <div class="row">
-          <span class="material-symbols-rounded row-icon">agriculture</span>
-          <div class="row-body"><div class="row-title">Maïs</div><div class="row-sub">Marché central Mbuji-Mayi</div></div>
-          <div><div class="row-value">350 FC/kg</div><div style="font-size:10px;color:var(--primary);text-align:right;font-weight:600">▲ +5%</div></div>
-        </div>
-        <div class="row">
-          <span class="material-symbols-rounded row-icon">compost</span>
-          <div class="row-body"><div class="row-title">Manioc</div><div class="row-sub">Marché central</div></div>
-          <div><div class="row-value">450 FC/kg</div><div style="font-size:10px;color:var(--primary);text-align:right;font-weight:600">▲ +2%</div></div>
-        </div>
-        <div class="row">
-          <span class="material-symbols-rounded row-icon">grass</span>
-          <div class="row-body"><div class="row-title">Riz local</div><div class="row-sub">Marché Kananga</div></div>
-          <div><div class="row-value">620 FC/kg</div><div style="font-size:10px;color:var(--error);text-align:right;font-weight:600">▼ -1%</div></div>
-        </div>
-        <div class="row">
-          <span class="material-symbols-rounded row-icon">set_meal</span>
-          <div class="row-body"><div class="row-title">Tilapia frais</div><div class="row-sub">Marché poissons</div></div>
-          <div><div class="row-value">1 200 FC/kg</div><div style="font-size:10px;color:var(--primary);text-align:right;font-weight:600">▲ +8%</div></div>
-        </div>
-        <div class="row">
-          <span class="material-symbols-rounded row-icon">egg</span>
-          <div class="row-body"><div class="row-title">Œufs (unité)</div><div class="row-sub">Prix plateau</div></div>
-          <div><div class="row-value">150 FC/u.</div><div style="font-size:10px;color:var(--primary);text-align:right;font-weight:600">▲ +3%</div></div>
-        </div>
-        <div class="row">
-          <span class="material-symbols-rounded row-icon">water_full</span>
-          <div class="row-body"><div class="row-title">Lait de chèvre</div><div class="row-sub">Vente directe</div></div>
-          <div><div class="row-value">500 FC/L</div><div style="font-size:10px;color:var(--on-surface-var);text-align:right;font-weight:600">stable</div></div>
-        </div>
-      </div>
-    </div>
-    <div data-tab="acheteurs" style="display:none">
-      <div class="card" style="margin-top:12px">
-        <div class="card-head">Carnet d'acheteurs</div>
-        <div class="row">
-          <span class="material-symbols-rounded row-icon">person</span>
-          <div class="row-body"><div class="row-title">Mutombo Trading</div><div class="row-sub">Maïs · Manioc · +243 81 234 5678</div></div>
-          <span class="badge badge-green">Fiable</span>
-        </div>
-        <div class="row">
-          <span class="material-symbols-rounded row-icon">store</span>
-          <div class="row-body"><div class="row-title">Épicerie Centrale Kananga</div><div class="row-sub">Œufs · Légumes · Paiement rapide</div></div>
-          <span class="badge badge-green">Premium</span>
-        </div>
-        <div class="row">
-          <span class="material-symbols-rounded row-icon">factory</span>
-          <div class="row-body"><div class="row-title">MINOTERIE du Kasaï</div><div class="row-sub">Maïs en gros · 500 kg min · +243 99 876</div></div>
-          <span class="badge badge-blue">Industrie</span>
-        </div>
-        <div class="row">
-          <span class="material-symbols-rounded row-icon">person</span>
-          <div class="row-body"><div class="row-title">Mama Cécile — marché local</div><div class="row-sub">Légumes · Paiement jour même</div></div>
-          <span class="badge badge-orange">Occasionnel</span>
-        </div>
-      </div>
-      <div class="action-list">
-        <button class="action-btn"><span class="material-symbols-rounded action-btn-icon">person_add</span>Ajouter un acheteur<span class="material-symbols-rounded action-btn-arrow">arrow_forward</span></button>
-      </div>
-    </div>
-    <div data-tab="tendances" style="display:none">
-      <div class="section-label">Prix Maïs — 6 mois (FC/kg)</div>
-      <div class="chart-wrap">
-        <div class="chart-bars">
-          <div class="chart-bar" style="height:58%"></div>
-          <div class="chart-bar" style="height:50%"></div>
-          <div class="chart-bar" style="height:62%"></div>
-          <div class="chart-bar" style="height:70%"></div>
-          <div class="chart-bar" style="height:78%"></div>
-          <div class="chart-bar highlight" style="height:88%"></div>
-        </div>
-        <div class="chart-labels">
-          <div class="chart-label">Déc</div><div class="chart-label">Jan</div>
-          <div class="chart-label">Fév</div><div class="chart-label">Mar</div>
-          <div class="chart-label">Avr</div><div class="chart-label">Mai ▲</div>
-        </div>
-      </div>
-      <div class="action-list">
-        <button class="action-btn" onclick="askAI('Le maïs est en hausse depuis 6 mois, actuellement 350FC/kg +5%. J\'ai 320kg en stock et une récolte de 2T prévue fin juin. Dois-je vendre maintenant ou attendre? Quelle stratégie de vente adopter?')">
-          <span class="material-symbols-rounded action-btn-icon filled">smart_toy</span>Analyse marché &amp; timing vente IA<span class="material-symbols-rounded action-btn-arrow">arrow_forward</span>
-        </button>
-      </div>
+    <div id="marche-prix"></div>
+    <div class="action-list" id="marche-ia" hidden>
+      <button class="action-btn" onclick="askAIContexte('marche')"><span class="material-symbols-rounded action-btn-icon filled">smart_toy</span>Quand et où vendre ? (IA)<span class="material-symbols-rounded action-btn-arrow">arrow_forward</span></button>
     </div>
   </div>
   <nav class="bottom-nav">
@@ -1430,30 +804,12 @@
       <button class="action-btn" onclick="goTo('s-newjournal')"><span class="material-symbols-rounded action-btn-icon">edit</span>Nouvelle entrée<span class="material-symbols-rounded action-btn-arrow">arrow_forward</span></button>
     </div>
     <div id="journal-user-records"></div>
-    <div class="journal-entry">
-      <div class="journal-date">5 mai 2026 · 08:30</div>
-      <div class="journal-title">Inspection parcelle A2 — risque drainage avant pluie</div>
-      <div class="journal-body">Visité la rizière. Canal principal partiellement bouché par des herbes. Nettoyage urgent avant les 45mm prévus demain. Stade croissance normal, aucun signe de maladie.</div>
-      <div class="journal-tags"><span class="badge badge-blue">Riz</span><span class="badge badge-orange">Drainage</span><span class="badge badge-red">Urgent</span></div>
-    </div>
-    <div class="journal-entry">
-      <div class="journal-date">3 mai 2026 · 14:00</div>
-      <div class="journal-title">Application NPK parcelle A1</div>
-      <div class="journal-body">Épandage 50 kg NPK 20-10-10 sur 2ha maïs en floraison. Conditions: sec, 27°C. Bonne répartition uniforme. Stock restant: 80 kg.</div>
-      <div class="journal-tags"><span class="badge badge-green">Maïs</span><span class="badge badge-teal">Engrais</span></div>
-    </div>
-    <div class="journal-entry">
-      <div class="journal-date">28 avr. 2026 · 09:00</div>
-      <div class="journal-title">Vaccination volailles Newcastle</div>
-      <div class="journal-body">40 poulets vaccinés par voie oculaire. Aucune réaction adverse. Prochain rappel dans 3 mois.</div>
-      <div class="journal-tags"><span class="badge badge-orange">Élevage</span><span class="badge badge-green">Fait</span></div>
-    </div>
-    <div class="journal-entry">
-      <div class="journal-date">20 avr. 2026 · 10:30</div>
-      <div class="journal-title">Traitement chenilles légionnaires — Pyréthrine</div>
-      <div class="journal-body">Application 2L/ha de pyréthrine sur maïs A1. Attaque détectée en bordure ouest. Résultat visible en 48h. Stock pyréthrine quasi épuisé.</div>
-      <div class="journal-tags"><span class="badge badge-green">Maïs</span><span class="badge badge-red">Ravageurs</span><span class="badge badge-orange">Stock faible</span></div>
-    </div>
+    <div id="journal-vide">
+    <div class="empty-state">
+      <span class="material-symbols-rounded empty-state-icon">menu_book</span>
+      <div class="empty-state-title">Journal vide</div>
+      <p class="empty-state-text">Notez vos observations, traitements et interventions de terrain.</p>
+    </div></div>
   </div>
   <nav class="bottom-nav">
     <button class="nav-btn" onclick="goTo('s-home')"><span class="material-symbols-rounded nav-icon">home</span><span class="nav-label">Accueil</span></button>
@@ -1529,70 +885,19 @@
 <section class="screen" id="s-taches">
   <div class="topbar">
     <button class="topbar-back" onclick="goTo('s-home')"><span class="material-symbols-rounded" style="font-size:20px">arrow_back</span></button>
-    <div><div class="topbar-title">Tâches &amp; Planning</div><div class="topbar-sub">Cette semaine</div></div>
+    <div><div class="topbar-title">Tâches &amp; Planning</div><div class="topbar-sub">Mes tâches</div></div>
     <button class="topbar-action" onclick="goTo('s-taches-new')" aria-label="Nouvelle tâche"><span class="material-symbols-rounded" style="font-size:22px">add</span></button>
   </div>
   <div class="scroll-area">
     <div id="task-user-records"></div>
-    <div class="section-label">Aujourd'hui · 5 mai</div>
-    <div class="card">
-      <div class="task-row">
-        <div class="task-check"></div>
-        <div class="row-body"><div class="task-text">Nettoyer canal drainage parcelle A2</div><div class="row-sub">Avant la pluie de demain</div></div>
-        <span class="badge badge-red">Urgent</span>
-      </div>
-      <div class="task-row">
-        <div class="task-check done">✓</div>
-        <div class="row-body"><div class="task-text done">Inspecter stock NPK en magasin</div><div class="row-sub">Fait à 08h00</div></div>
-      </div>
-      <div class="task-row">
-        <div class="task-check"></div>
-        <div class="row-body"><div class="task-text">Appeler Dr. Mukeba — rdv vaccination bovins</div><div class="row-sub">CBPP due dans 2 jours</div></div>
-        <span class="badge badge-red">Urgent</span>
-      </div>
-    </div>
-    <div class="section-label">Demain · 6 mai</div>
-    <div class="card">
-      <div class="task-row">
-        <div class="task-check"></div>
-        <div class="row-body"><div class="task-text">Surveiller drainage pendant la pluie</div><div class="row-sub">Vérifier canal toutes les 2h</div></div>
-        <span class="badge badge-orange">Important</span>
-      </div>
-      <div class="task-row">
-        <div class="task-check"></div>
-        <div class="row-body"><div class="task-text">Vaccination 15 bovins CBPP</div><div class="row-sub">Dr. Mukeba · 08h00 · Étable</div></div>
-        <span class="badge badge-red">Critique</span>
-      </div>
-    </div>
-    <div class="section-label">Cette semaine</div>
-    <div class="card">
-      <div class="task-row">
-        <div class="task-check"></div>
-        <div class="row-body"><div class="task-text">Commander NPK (min 100 kg)</div><div class="row-sub">Agro-Kasaï · Stock critique</div></div>
-        <span class="badge badge-orange">Cette semaine</span>
-      </div>
-      <div class="task-row">
-        <div class="task-check"></div>
-        <div class="row-body"><div class="task-text">Vendre manioc frais (180 kg)</div><div class="row-sub">Périssable dans 5 jours</div></div>
-        <span class="badge badge-orange">Cette semaine</span>
-      </div>
-      <div class="task-row">
-        <div class="task-check"></div>
-        <div class="row-body"><div class="task-text">Réparer joint pulvérisateur 15L</div><div class="row-sub">Pièce à acheter au marché</div></div>
-      </div>
-      <div class="task-row">
-        <div class="task-check"></div>
-        <div class="row-body"><div class="task-text">Peser les 3 chèvres gestantes</div><div class="row-sub">Mise bas prévue 20 mai</div></div>
-      </div>
-      <div class="task-row">
-        <div class="task-check"></div>
-        <div class="row-body"><div class="task-text">Faire le plein groupe électrogène</div><div class="row-sub">8L restant — insuffisant</div></div>
-      </div>
-    </div>
-    <div class="action-list">
-      <button class="action-btn" onclick="askAI('Tâches urgentes: drainage avant pluie demain 45mm, vacciner 15 bovins CBPP dans 2 jours, vendre 180kg manioc dans 5 jours, commander NPK. Comment organiser efficacement ma semaine?')">
-        <span class="material-symbols-rounded action-btn-icon filled">smart_toy</span>Optimiser mon planning IA<span class="material-symbols-rounded action-btn-arrow">arrow_forward</span>
-      </button>
+    <div id="taches-vide">
+    <div class="empty-state">
+      <span class="material-symbols-rounded empty-state-icon">task_alt</span>
+      <div class="empty-state-title">Aucune tâche</div>
+      <p class="empty-state-text">Créez une tâche avec le bouton + en haut de l’écran.</p>
+    </div></div>
+    <div class="action-list" id="taches-ia" hidden>
+      <button class="action-btn" onclick="askAIContexte('taches')"><span class="material-symbols-rounded action-btn-icon filled">smart_toy</span>Organiser ma semaine avec l’IA<span class="material-symbols-rounded action-btn-arrow">arrow_forward</span></button>
     </div>
   </div>
   <nav class="bottom-nav">
@@ -1614,43 +919,10 @@
     <div><div class="topbar-title">Analyse de Sol</div><div class="topbar-sub">Dernière analyse: avril 2026</div></div>
   </div>
   <div class="scroll-area">
-    <div class="section-label">Parcelle A1 — Résultats laboratoire</div>
-    <div class="gauge-grid">
-      <div class="gauge-card"><div class="gauge-value" style="color:var(--primary)">6.2</div><div class="gauge-label">pH</div><div class="gauge-bar"><div class="gauge-fill" style="width:62%;background:var(--primary)"></div></div></div>
-      <div class="gauge-card"><div class="gauge-value" style="color:var(--tertiary)">2.1%</div><div class="gauge-label">Mat. organique</div><div class="gauge-bar"><div class="gauge-fill" style="width:42%;background:var(--tertiary)"></div></div></div>
-      <div class="gauge-card"><div class="gauge-value" style="color:var(--info)">68%</div><div class="gauge-label">Argile</div><div class="gauge-bar"><div class="gauge-fill" style="width:68%;background:var(--info)"></div></div></div>
-    </div>
-    <div class="gauge-grid">
-      <div class="gauge-card"><div class="gauge-value" style="color:var(--primary-light)">Moyen</div><div class="gauge-label">Azote (N)</div><div class="gauge-bar"><div class="gauge-fill" style="width:55%;background:var(--primary-light)"></div></div></div>
-      <div class="gauge-card"><div class="gauge-value" style="color:var(--error)">Faible</div><div class="gauge-label">Phosphore (P)</div><div class="gauge-bar"><div class="gauge-fill" style="width:25%;background:var(--error)"></div></div></div>
-      <div class="gauge-card"><div class="gauge-value" style="color:var(--primary)">Bon</div><div class="gauge-label">Potassium (K)</div><div class="gauge-bar"><div class="gauge-fill" style="width:72%;background:var(--primary)"></div></div></div>
-    </div>
-    <div class="alert-banner warn">
-      <span class="material-symbols-rounded alert-icon filled">biotech</span>
-      <div><div class="alert-title">Phosphore déficient</div><div class="alert-msg">Recommandation: 30 kg/ha superphosphate avant prochain cycle. Matière organique à améliorer (cible: 3.5%).</div></div>
-    </div>
-    <div class="card">
-      <div class="card-head">Recommandations de fertilisation</div>
-      <div class="row">
-        <span class="material-symbols-rounded row-icon">agriculture</span>
-        <div class="row-body"><div class="row-title">Maïs — cycle actuel</div><div class="row-sub">NPK en cours suffisant. Attendre la récolte.</div></div>
-        <span class="badge badge-green">OK</span>
-      </div>
-      <div class="row">
-        <span class="material-symbols-rounded row-icon">grass</span>
-        <div class="row-body"><div class="row-title">Avant prochain cycle riz</div><div class="row-sub">30 kg/ha superphosphate + chaux si pH descend</div></div>
-        <span class="badge badge-orange">Planifier</span>
-      </div>
-      <div class="row">
-        <span class="material-symbols-rounded row-icon">compost</span>
-        <div class="row-body"><div class="row-title">Améliorer matière organique</div><div class="row-sub">Compostage: enfouir résidus de récolte après juin</div></div>
-        <span class="badge badge-blue">Long terme</span>
-      </div>
-    </div>
-    <div class="action-list">
-      <button class="action-btn" onclick="askAI('Sol parcelle A1: pH 6.2, matière organique 2.1% (faible), phosphore déficient, azote moyen, potassium bon. Culture actuelle: maïs en floraison. Quelle stratégie de fertilisation sur 2 ans pour améliorer durablement mon sol?')">
-        <span class="material-symbols-rounded action-btn-icon filled">smart_toy</span>Plan fertilisation sol IA<span class="material-symbols-rounded action-btn-arrow">arrow_forward</span>
-      </button>
+    <div class="empty-state">
+      <span class="material-symbols-rounded empty-state-icon">science</span>
+      <div class="empty-state-title">Aucune analyse de sol enregistrée</div>
+      <p class="empty-state-text">Ce module n'enregistre pas encore de données. Il sera activé dans une prochaine version de l'application.</p>
     </div>
   </div>
   <nav class="bottom-nav">
@@ -1684,24 +956,24 @@
         <input class="form-input" id="loan-amount" type="number" placeholder="ex: 500 000" oninput="calcLoan()">
       </div>
       <div class="form-row-2">
-        <div><label class="form-label">Taux d'intérêt (%/an)</label><input class="form-input" id="loan-rate" type="number" value="18" placeholder="ex: 18" oninput="calcLoan()"></div>
-        <div><label class="form-label">Durée (mois)</label><input class="form-input" id="loan-months" type="number" value="12" placeholder="ex: 12" oninput="calcLoan()"></div>
+        <div><label class="form-label">Taux d'intérêt (%/an)</label><input class="form-input" id="loan-rate" type="number" min="0" step="0.1" placeholder="ex: 18" oninput="calcLoan()"></div>
+        <div><label class="form-label">Durée (mois)</label><input class="form-input" id="loan-months" type="number" min="1" step="1" placeholder="ex: 12" oninput="calcLoan()"></div>
       </div>
       <div class="form-row">
         <label class="form-label">Vos revenus nets mensuels (FC)</label>
-        <input class="form-input" id="loan-income" type="number" value="142300" oninput="calcLoan()">
+        <input class="form-input" id="loan-income" type="number" min="0" placeholder="ex: 150 000" oninput="calcLoan()">
       </div>
       <div class="form-row">
-        <label class="form-label">Objet du crédit</label>
-        <select class="form-select">
+        <label class="form-label" for="loan-object">Objet du crédit</label>
+        <select class="form-select" id="loan-object">
           <option>Achat intrants / engrais</option><option>Achat matériel agricole</option>
           <option>Extension des parcelles</option><option>Achat animaux</option>
           <option>Construction (silo, étable)</option><option>Fonds de roulement</option>
         </select>
       </div>
-      <button class="form-btn" onclick="askAI('Je cherche un crédit agricole de 500 000 FC. Revenus nets: 142 300 FC/mois. Objet: achat engrais et matériel. Quelles institutions de microfinance agricole en RDC proposent les meilleures conditions et comment y accéder?')">
+      <button class="form-btn" onclick="askAIContexte('credit')">
         <span class="material-symbols-rounded" style="font-size:20px">smart_toy</span>
-        Trouver un crédit adapté IA
+        Trouver un crédit adapté (IA)
       </button>
     </div>
   </div>
@@ -1724,61 +996,10 @@
     <div><div class="topbar-title">Pisciculture</div><div class="topbar-sub">Gestion des bassins</div></div>
   </div>
   <div class="scroll-area">
-    <!-- Image — bassin pisciculture tilapia Afrique -->
-    <div style="position:relative;height:120px;overflow:hidden">
-      <img src="https://images.unsplash.com/photo-1559827260-dc66d52bef19?w=460&h=130&fit=crop&crop=center&auto=format&q=70"
-           alt="Bassin pisciculture tilapia" style="width:100%;height:100%;object-fit:cover;object-position:center 50%">
-      <div style="position:absolute;inset:0;background:linear-gradient(to bottom,rgba(15,70,112,0.15) 0%,rgba(15,50,80,0.55) 100%)"></div>
-      <div style="position:absolute;bottom:10px;left:14px;color:white">
-        <div style="font-size:13px;font-weight:700;text-shadow:0 1px 3px rgba(0,0,0,0.6)">🐟 Bassin Tilapia · 🐠 Bassin Poisson-chat</div>
-        <div style="font-size:11px;opacity:0.9;margin-top:2px">730 poissons · Récolte dans ~45 jours</div>
-      </div>
-    </div>
-    <div class="metric-grid" style="padding-top:10px">
-      <div class="metric-card"><div class="metric-label">Poissons total</div><div class="metric-value">730</div><div class="metric-sub">2 espèces · 2 bassins</div></div>
-      <div class="metric-card"><div class="metric-label">Récolte estimée</div><div class="metric-value">185 kg</div><div class="metric-sub">Dans ~45 jours</div></div>
-    </div>
-    <div class="card">
-      <div class="card-head">Bassin 1 — Tilapia</div>
-      <div class="row">
-        <span class="material-symbols-rounded row-icon">set_meal</span>
-        <div class="row-body"><div class="row-title">450 tilapias</div><div class="row-sub">Surface: 120m² · Profondeur 1,2m</div></div>
-        <span class="badge badge-green">Normal</span>
-      </div>
-      <div class="row">
-        <span class="material-symbols-rounded row-icon">water_drop</span>
-        <div class="row-body"><div class="row-title">Qualité eau</div><div class="row-sub">pH 7.1 · O₂ 6.2 mg/L · Temp 26°C</div></div>
-        <span class="badge badge-green">Optimal</span>
-      </div>
-      <div class="row">
-        <span class="material-symbols-rounded row-icon">scale</span>
-        <div class="row-body"><div class="row-title">Poids moyen</div><div class="row-sub">Contrôle 28 avr. 2026</div></div>
-        <div class="row-value">280 g</div>
-      </div>
-      <div style="padding:6px 16px 12px">
-        <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--on-surface-var);margin-bottom:4px"><span>Cycle d'élevage</span><span style="font-weight:600">68% — récolte dans ~45j</span></div>
-        <div class="progress-wrap"><div class="progress-fill" style="width:68%"></div></div>
-      </div>
-    </div>
-    <div class="card">
-      <div class="card-head">Bassin 2 — Poisson-chat</div>
-      <div class="row">
-        <span class="material-symbols-rounded row-icon">phishing</span>
-        <div class="row-body"><div class="row-title">280 poissons-chats</div><div class="row-sub">Surface: 80m²</div></div>
-        <span class="badge badge-green">Normal</span>
-      </div>
-      <div class="row">
-        <span class="material-symbols-rounded row-icon">water_drop</span>
-        <div class="row-body"><div class="row-title">Qualité eau</div><div class="row-sub">pH 7.3 · Légère turbidité observée</div></div>
-        <span class="badge badge-orange">À surveiller</span>
-      </div>
-    </div>
-    <div class="action-list">
-      <button class="action-btn"><span class="material-symbols-rounded action-btn-icon">set_meal</span>Plan d'alimentation journalier<span class="material-symbols-rounded action-btn-arrow">arrow_forward</span></button>
-      <button class="action-btn"><span class="material-symbols-rounded action-btn-icon">bar_chart</span>Courbe de croissance<span class="material-symbols-rounded action-btn-arrow">arrow_forward</span></button>
-      <button class="action-btn" onclick="askAI('Bassin 1 tilapia: 450 poissons, pH 7.1, O2 6.2mg/L, 26°C, poids 280g, 68% du cycle. Bassin 2 poisson-chat: pH 7.3 légèrement turbide. Comment optimiser la croissance et corriger la turbidité?')">
-        <span class="material-symbols-rounded action-btn-icon filled">smart_toy</span>Conseils pisciculture IA<span class="material-symbols-rounded action-btn-arrow">arrow_forward</span>
-      </button>
+    <div class="empty-state">
+      <span class="material-symbols-rounded empty-state-icon">set_meal</span>
+      <div class="empty-state-title">Aucun bassin enregistré</div>
+      <p class="empty-state-text">Ce module n'enregistre pas encore de données. Il sera activé dans une prochaine version de l'application.</p>
     </div>
   </div>
   <nav class="bottom-nav">
@@ -1800,105 +1021,10 @@
     <div><div class="topbar-title">Communauté</div><div class="topbar-sub">Forum · Vidéos · Challenges</div></div>
   </div>
   <div class="scroll-area">
-    <div class="tabs">
-      <button class="tab active" onclick="switchTab(this,'forum')">Forum</button>
-      <button class="tab" onclick="switchTab(this,'videos')">Vidéos</button>
-      <button class="tab" onclick="switchTab(this,'challenges')">Challenges</button>
-    </div>
-    <div data-tab="forum">
-      <div class="action-list" style="padding-top:12px">
-        <button class="action-btn"><span class="material-symbols-rounded action-btn-icon">edit</span>Poster une question<span class="material-symbols-rounded action-btn-arrow">arrow_forward</span></button>
-      </div>
-      <div class="journal-entry">
-        <div style="display:flex;align-items:center;gap:10px;margin-bottom:9px">
-          <div style="width:36px;height:36px;border-radius:100px;background:linear-gradient(135deg,var(--primary),var(--primary-light));display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:white;flex-shrink:0">KM</div>
-          <div><div style="font-size:13.5px;font-weight:600">Kabongo Mutombo</div><div style="font-size:10.5px;color:var(--on-surface-var)">Il y a 2h · Kasaï · ⭐ Expert</div></div>
-        </div>
-        <div class="journal-title">Chenilles légionnaires — traitement naturel efficace?</div>
-        <div class="journal-body">Mes cultures sont attaquées depuis 3 semaines. Karate trop cher. Quelqu'un a une solution naturelle économique accessible aux petits agriculteurs?</div>
-        <div style="display:flex;gap:16px;margin-top:11px;font-size:12px;color:var(--on-surface-var);align-items:center">
-          <span style="display:flex;align-items:center;gap:4px"><span class="material-symbols-rounded" style="font-size:16px">chat</span>12</span>
-          <span style="display:flex;align-items:center;gap:4px"><span class="material-symbols-rounded" style="font-size:16px">thumb_up</span>24</span>
-          <span style="color:var(--primary);cursor:pointer;display:flex;align-items:center;gap:4px;font-weight:600" onclick="askAI('Traitement naturel et économique contre les chenilles légionnaires du maïs en Afrique centrale. Solutions accessibles aux petits agriculteurs avec peu de moyens.')">
-            <span class="material-symbols-rounded filled" style="font-size:16px">smart_toy</span>IA
-          </span>
-        </div>
-      </div>
-      <div class="journal-entry">
-        <div style="display:flex;align-items:center;gap:10px;margin-bottom:9px">
-          <div style="width:36px;height:36px;border-radius:100px;background:linear-gradient(135deg,var(--info),#4a8bd4);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:white;flex-shrink:0">AF</div>
-          <div><div style="font-size:13.5px;font-weight:600">Amina Fatou</div><div style="font-size:10.5px;color:var(--on-surface-var)">Hier · Lubumbashi</div></div>
-        </div>
-        <div class="journal-title">Protocole vaccination bovins — 3 ans d'expérience</div>
-        <div class="journal-body">CBPP + FMD en juin et décembre depuis 3 ans. Zéro perte. Je partage mon calendrier complet dans les commentaires.</div>
-        <div style="display:flex;gap:16px;margin-top:11px;font-size:12px;color:var(--on-surface-var);align-items:center">
-          <span style="display:flex;align-items:center;gap:4px"><span class="material-symbols-rounded" style="font-size:16px">chat</span>18</span>
-          <span style="display:flex;align-items:center;gap:4px"><span class="material-symbols-rounded" style="font-size:16px">thumb_up</span>56</span>
-        </div>
-      </div>
-    </div>
-    <div data-tab="videos" style="display:none">
-      <div class="card" style="margin-top:12px">
-        <div class="card-head">Vidéos conseils agricoles</div>
-        <div class="row">
-          <span class="material-symbols-rounded row-icon">play_circle</span>
-          <div class="row-body"><div class="row-title">Irrigation goutte-à-goutte DIY</div><div class="row-sub">15 min · 2,3k vues · ⭐⭐⭐⭐⭐</div></div>
-          <span class="badge badge-green">Nouveau</span>
-        </div>
-        <div class="row">
-          <span class="material-symbols-rounded row-icon">play_circle</span>
-          <div class="row-body"><div class="row-title">Compostage naturel en 30 jours</div><div class="row-sub">12 min · 1,8k vues</div></div>
-          <span class="badge badge-green">Populaire</span>
-        </div>
-        <div class="row">
-          <span class="material-symbols-rounded row-icon">play_circle</span>
-          <div class="row-body"><div class="row-title">Pisciculture Tilapia intensive</div><div class="row-sub">25 min · 4,1k vues</div></div>
-        </div>
-        <div class="row">
-          <span class="material-symbols-rounded row-icon">play_circle</span>
-          <div class="row-body"><div class="row-title">Lire ses résultats d'analyse de sol</div><div class="row-sub">18 min · 900 vues</div></div>
-        </div>
-        <div class="row">
-          <span class="material-symbols-rounded row-icon">play_circle</span>
-          <div class="row-body"><div class="row-title">Gérer sa trésorerie agricole</div><div class="row-sub">20 min · 1,4k vues</div></div>
-        </div>
-      </div>
-    </div>
-    <div data-tab="challenges" style="display:none">
-      <div class="card" style="margin-top:12px">
-        <div class="card-head">
-          <span style="display:flex;align-items:center;gap:8px">
-            <span class="material-symbols-rounded filled" style="font-size:20px;color:var(--tertiary)">emoji_events</span>
-            Challenge en cours — Mai 2026
-          </span>
-        </div>
-        <div class="row">
-          <span class="material-symbols-rounded row-icon">agriculture</span>
-          <div class="row-body"><div class="row-title">Meilleur rendement maïs</div><div class="row-sub">48 participants · Se termine 31 mai</div></div>
-          <span class="badge badge-amber">3ème</span>
-        </div>
-      </div>
-      <div class="card">
-        <div class="card-head">Classement provisoire</div>
-        <div class="row">
-          <span class="material-symbols-rounded row-icon filled" style="color:#D4A017">military_tech</span>
-          <div class="row-body"><div class="row-title">Mwamba K. — 4,8 T/ha</div><div class="row-sub">Région Kasaï</div></div>
-        </div>
-        <div class="row">
-          <span class="material-symbols-rounded row-icon filled" style="color:#A0A0A0">military_tech</span>
-          <div class="row-body"><div class="row-title">Nakamura P. — 4,1 T/ha</div><div class="row-sub">Région Lomami</div></div>
-        </div>
-        <div class="row" style="background:var(--primary-50)">
-          <span class="material-symbols-rounded row-icon filled" style="color:#B87333">military_tech</span>
-          <div class="row-body"><div class="row-title text-green">Vous — 3,2 T/ha (estimé)</div><div class="row-sub">Parcelle A1</div></div>
-          <span class="badge badge-green">Vous</span>
-        </div>
-      </div>
-      <div class="action-list">
-        <button class="action-btn" onclick="askAI('Je suis 3ème dans un challenge rendement maïs avec 3.2T/ha estimé. Le leader est à 4.8T/ha. Mon maïs est en floraison, pH 6.2, phosphore déficient. Que puis-je encore faire pour améliorer mon rendement avant la récolte?')">
-          <span class="material-symbols-rounded action-btn-icon filled">smart_toy</span>Stratégie pour monter au classement IA<span class="material-symbols-rounded action-btn-arrow">arrow_forward</span>
-        </button>
-      </div>
+    <div class="empty-state">
+      <span class="material-symbols-rounded empty-state-icon">groups</span>
+      <div class="empty-state-title">Communauté bientôt disponible</div>
+      <p class="empty-state-text">Ce module n'enregistre pas encore de données. Il sera activé dans une prochaine version de l'application.</p>
     </div>
   </div>
   <nav class="bottom-nav">
@@ -1920,33 +1046,7 @@
     <div><div class="topbar-title">Notifications</div><div class="topbar-sub">5 non lues</div></div>
   </div>
   <div class="scroll-area">
-    <div class="card">
-      <div class="row" style="background:var(--error-50)">
-        <span class="material-symbols-rounded row-icon filled" style="color:var(--error)">vaccines</span>
-        <div class="row-body"><div class="row-title">Vaccination bovins CBPP</div><div class="row-sub">Due dans 2 jours · 15 animaux</div></div>
-        <span class="badge badge-red">Urgent</span>
-      </div>
-      <div class="row" style="background:var(--tertiary-50)">
-        <span class="material-symbols-rounded row-icon" style="color:var(--tertiary)">rainy</span>
-        <div class="row-body"><div class="row-title">Alerte météo: pluie 45mm demain</div><div class="row-sub">Vérifier drainage parcelle A2</div></div>
-        <span class="badge badge-orange">Météo</span>
-      </div>
-      <div class="row" style="background:var(--tertiary-50)">
-        <span class="material-symbols-rounded row-icon" style="color:var(--tertiary)">inventory_2</span>
-        <div class="row-body"><div class="row-title">Stock NPK critique (27%)</div><div class="row-sub">Commander avant épuisement dans 5j</div></div>
-        <span class="badge badge-orange">Stock</span>
-      </div>
-      <div class="row">
-        <span class="material-symbols-rounded row-icon">compost</span>
-        <div class="row-body"><div class="row-title">Manioc périssable à vendre</div><div class="row-sub">180 kg · 5 jours avant dégradation</div></div>
-        <span class="badge badge-orange">Commerce</span>
-      </div>
-      <div class="row">
-        <span class="material-symbols-rounded row-icon" style="color:var(--info)">chat</span>
-        <div class="row-body"><div class="row-title">12 nouvelles réponses forum</div><div class="row-sub">Votre post sur la pisciculture</div></div>
-        <span class="badge badge-blue">Forum</span>
-      </div>
-    </div>
+    <div id="notif-liste"></div>
   </div>
   <nav class="bottom-nav">
     <button class="nav-btn" onclick="goTo('s-home')"><span class="material-symbols-rounded nav-icon">home</span><span class="nav-label">Accueil</span></button>
@@ -1992,7 +1092,7 @@
         <div class="settings-item-icon"><span class="material-symbols-rounded">person</span></div>
         <div class="settings-item-body">
           <div class="settings-item-title">Mon profil</div>
-          <div class="settings-item-sub" id="settings-profile-sub">Jean-Pierre Kalonji · Ferme Kalonji</div>
+          <div class="settings-item-sub" id="settings-profile-sub">—</div>
         </div>
         <span class="material-symbols-rounded" style="color:var(--on-surface-var)">chevron_right</span>
       </div>
@@ -2126,70 +1226,29 @@
   <div class="topbar">
     <button class="topbar-back" onclick="goTo('s-settings')"><span class="material-symbols-rounded" style="font-size:20px">arrow_back</span></button>
     <div><div class="topbar-title">Mon Profil</div></div>
-    <button class="topbar-action" onclick="showToast('Profil enregistré ✓')"><span class="material-symbols-rounded" style="font-size:22px">save</span></button>
+    
   </div>
   <div class="scroll-area" style="padding-top:0">
     <div class="profile-header">
-      <div class="profile-avatar">JP</div>
-      <div class="profile-name">Jean-Pierre Kalonji</div>
-      <div class="profile-role">Agriculteur · Ferme Kalonji — Kasaï</div>
+      <div class="profile-avatar" id="profil-initiales">—</div>
+      <div class="profile-name" id="profil-nom">—</div>
+      <div class="profile-role" id="profil-role">—</div>
       <div class="profile-stats">
-        <div><div class="profile-stat-val">4,8</div><div class="profile-stat-lbl">hectares</div></div>
-        <div><div class="profile-stat-val">60</div><div class="profile-stat-lbl">animaux</div></div>
-        <div><div class="profile-stat-val">142k</div><div class="profile-stat-lbl">FC/mois</div></div>
+        <div><div class="profile-stat-val" id="profil-nb-ventes">0</div><div class="profile-stat-lbl">ventes</div></div>
+        <div><div class="profile-stat-val" id="profil-nb-recoltes">0</div><div class="profile-stat-lbl">récoltes</div></div>
+        <div><div class="profile-stat-val" id="profil-nb-journal">0</div><div class="profile-stat-lbl">entrées journal</div></div>
       </div>
     </div>
-
-    <div class="section-label">Informations personnelles</div>
-    <div class="form-area">
-      <div class="form-row">
-        <label class="form-label">Nom complet</label>
-        <input class="form-input" type="text" value="Jean-Pierre Kalonji">
-      </div>
-      <div class="form-row">
-        <label class="form-label">Nom de la ferme</label>
-        <input class="form-input" type="text" value="Ferme Kalonji">
-      </div>
-      <div class="form-row-2">
-        <div>
-          <label class="form-label">Région</label>
-          <select class="form-select"><option>Kasaï</option><option>Lomami</option><option>Kananga</option></select>
-        </div>
-        <div>
-          <label class="form-label">Téléphone</label>
-          <input class="form-input" type="tel" value="+243 81 234 5678">
-        </div>
-      </div>
-      <div class="form-row">
-        <label class="form-label">Email</label>
-        <input class="form-input" type="email" value="jp.kalonji@example.cd">
-      </div>
-    </div>
-
-    <div class="section-label">Activités déclarées</div>
+    <div class="section-label">Mes informations</div>
     <div class="settings-section">
-      <div class="settings-item">
-        <div class="settings-item-icon"><span class="material-symbols-rounded">grass</span></div>
-        <div class="settings-item-body">
-          <div class="settings-item-title">Cultures</div>
-          <div class="settings-item-sub">Maïs, riz, manioc, haricots</div>
-        </div>
-      </div>
-      <div class="settings-item">
-        <div class="settings-item-icon"><span class="material-symbols-rounded">pets</span></div>
-        <div class="settings-item-body">
-          <div class="settings-item-title">Élevage</div>
-          <div class="settings-item-sub">Bovins, chèvres, volailles</div>
-        </div>
-      </div>
-      <div class="settings-item">
-        <div class="settings-item-icon"><span class="material-symbols-rounded">set_meal</span></div>
-        <div class="settings-item-body">
-          <div class="settings-item-title">Pisciculture</div>
-          <div class="settings-item-sub">Tilapia, poisson-chat</div>
-        </div>
-      </div>
+      <div class="settings-item" style="cursor:default"><div class="settings-item-icon"><span class="material-symbols-rounded">mail</span></div>
+        <div class="settings-item-body"><div class="settings-item-title" id="profil-email">—</div><div class="settings-item-sub">Adresse de connexion</div></div></div>
+      <div class="settings-item" style="cursor:default"><div class="settings-item-icon"><span class="material-symbols-rounded">home_work</span></div>
+        <div class="settings-item-body"><div class="settings-item-title" id="profil-ferme">—</div><div class="settings-item-sub" id="profil-ferme-lieu">—</div></div></div>
+      <div class="settings-item" style="cursor:default"><div class="settings-item-icon"><span class="material-symbols-rounded">location_on</span></div>
+        <div class="settings-item-body"><div class="settings-item-title" id="profil-gps">—</div><div class="settings-item-sub">Position de la ferme</div></div></div>
     </div>
+    <p class="form-hint" style="padding:0 16px 16px">La modification du profil et de la ferme arrive dans une prochaine version.</p>
   </div>
 </section>
 
@@ -2203,51 +1262,10 @@
     <div><div class="topbar-title">NPK 20-10-10</div><div class="topbar-sub">Engrais composé</div></div>
   </div>
   <div class="scroll-area">
-    <div class="metric-grid">
-      <div class="metric-card">
-        <div class="metric-label">Stock actuel</div>
-        <div class="metric-value" style="color:var(--tertiary)">80 kg</div>
-        <div class="metric-sub">27% restant</div>
-      </div>
-      <div class="metric-card">
-        <div class="metric-label">Consommation</div>
-        <div class="metric-value">50 kg</div>
-        <div class="metric-sub">Cette semaine</div>
-      </div>
-    </div>
-    <div class="card">
-      <div class="card-head">Historique d'utilisation</div>
-      <div class="row">
-        <span class="material-symbols-rounded row-icon">event</span>
-        <div class="row-body"><div class="row-title">Parcelle A1 — Maïs</div><div class="row-sub">3 mai 2026</div></div>
-        <div class="row-value">-50 kg</div>
-      </div>
-      <div class="row">
-        <span class="material-symbols-rounded row-icon">event</span>
-        <div class="row-body"><div class="row-title">Parcelle B1 — Manioc</div><div class="row-sub">20 avr. 2026</div></div>
-        <div class="row-value">-30 kg</div>
-      </div>
-      <div class="row">
-        <span class="material-symbols-rounded row-icon" style="color:var(--primary)">add_circle</span>
-        <div class="row-body"><div class="row-title">Réapprovisionnement</div><div class="row-sub">10 avr. 2026 · Agro-Kasaï</div></div>
-        <div class="row-value text-green">+200 kg</div>
-      </div>
-    </div>
-    <div class="alert-banner warn">
-      <span class="material-symbols-rounded alert-icon filled">warning</span>
-      <div><div class="alert-title">Commande recommandée</div><div class="alert-msg">Sur la base de votre consommation (~50 kg/sem), prévoir 150 kg pour couvrir 3 semaines.</div></div>
-    </div>
-    <div class="action-list">
-      <button class="action-btn" onclick="showToast('Commande envoyée à Agro-Kasaï ✓')">
-        <span class="material-symbols-rounded action-btn-icon">shopping_cart</span>
-        Commander 150 kg
-        <span class="material-symbols-rounded action-btn-arrow">arrow_forward</span>
-      </button>
-      <button class="action-btn" onclick="askAI('Mon stock NPK est à 80kg (27%), consommation 50kg/semaine, 3 parcelles actives. Combien dois-je commander et quand, pour éviter toute rupture pendant le cycle de floraison du maïs?')">
-        <span class="material-symbols-rounded action-btn-icon filled">smart_toy</span>
-        Demander conseil IA
-        <span class="material-symbols-rounded action-btn-arrow">arrow_forward</span>
-      </button>
+    <div class="empty-state">
+      <span class="material-symbols-rounded empty-state-icon">inventory_2</span>
+      <div class="empty-state-title">Aucun stock enregistré</div>
+      <p class="empty-state-text">Ce module n'enregistre pas encore de données. Il sera activé dans une prochaine version de l'application.</p>
     </div>
   </div>
 </section>
@@ -2371,7 +1389,7 @@
     <form class="form-area" onsubmit="event.preventDefault();submitFerme()" novalidate>
       <div class="form-row">
         <label class="form-label" for="ferme-nom">Nom de la ferme</label>
-        <input class="form-input" id="ferme-nom" type="text" maxlength="150" placeholder="ex: Ferme Kalonji" required>
+        <input class="form-input" id="ferme-nom" type="text" maxlength="150" placeholder="ex: Ferme Mbuyi" required>
       </div>
       <div class="form-row-2">
         <div>
@@ -2407,10 +1425,59 @@
   </div>
 </section>
 
+
+<!-- ══════════════════════════════════════
+     SAISIE D'UN RELEVÉ DE PRIX (agents, admins)
+══════════════════════════════════════ -->
+<section class="screen" id="s-prix-new">
+  <div class="topbar">
+    <button class="topbar-back" onclick="goTo('s-marche')" aria-label="Retour au marché"><span class="material-symbols-rounded" style="font-size:20px">arrow_back</span></button>
+    <div><div class="topbar-title">Relevé de prix</div><div class="topbar-sub">Agents de terrain et administrateurs</div></div>
+  </div>
+  <div class="scroll-area">
+    <form class="form-area" onsubmit="event.preventDefault();savePrix()" novalidate>
+      <div class="form-row-2">
+        <div><label class="form-label" for="prix-produit">Produit</label>
+          <input class="form-input" id="prix-produit" type="text" maxlength="80" list="prix-produits" required>
+          <datalist id="prix-produits"><option value="Maïs"></option><option value="Manioc"></option><option value="Riz"></option><option value="Haricots"></option><option value="Arachides"></option></datalist></div>
+        <div><label class="form-label" for="prix-unite">Unité</label>
+          <select class="form-select" id="prix-unite"><option>kg</option><option>sac</option><option>tonne</option><option>litre</option><option>unité</option></select></div>
+      </div>
+      <div class="form-row-2">
+        <div><label class="form-label" for="prix-montant">Prix</label><input class="form-input" id="prix-montant" type="number" min="0" step="0.01" required></div>
+        <div><label class="form-label" for="prix-devise">Devise</label>
+          <select class="form-select" id="prix-devise"><option value="CDF">FC (CDF)</option><option value="USD">$ (USD)</option></select></div>
+      </div>
+      <div class="form-row">
+        <label class="form-label" for="prix-marche">Marché</label>
+        <input class="form-input" id="prix-marche" type="text" maxlength="120" placeholder="ex: Marché central de Bulungu" required>
+      </div>
+      <div class="form-row-2">
+        <div><label class="form-label" for="prix-province">Province</label><input class="form-input" id="prix-province" type="text" maxlength="80" list="ferme-provinces"></div>
+        <div><label class="form-label" for="prix-territoire">Territoire</label><input class="form-input" id="prix-territoire" type="text" maxlength="80"></div>
+      </div>
+      <div class="form-row-2">
+        <div><label class="form-label" for="prix-date">Date du relevé</label><input class="form-input" id="prix-date" type="date" data-aujourdhui required></div>
+        <div><label class="form-label" for="prix-source">Source</label><input class="form-input" id="prix-source" type="text" maxlength="200" placeholder="ex: relevé de l'agent" required></div>
+      </div>
+      <div class="form-row">
+        <label class="form-label" for="prix-notes">Notes</label>
+        <textarea class="form-textarea" id="prix-notes" maxlength="1000" placeholder="Qualité, variété, conditions du marché…"></textarea>
+      </div>
+      <p class="form-message" id="prix-message" role="alert"></p>
+      <button class="form-btn" type="submit" id="prix-submit">
+        <span class="material-symbols-rounded" style="font-size:20px">save</span>
+        Enregistrer le relevé
+      </button>
+    </form>
+  </div>
+</section>
+
 </div><!-- .app-shell -->
 
 <script src="assets/js/config.js"></script>
 <script src="assets/js/backend.js"></script>
+<script src="assets/js/donnees-externes.js"></script>
 <script src="assets/js/app.js"></script>
 </body>
 </html>

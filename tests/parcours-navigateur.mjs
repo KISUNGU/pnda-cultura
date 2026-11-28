@@ -24,9 +24,25 @@ const erreursConsole = [];
 page.on('console', m => { if (m.type() === 'error') erreursConsole.push(m.text()); });
 page.on('pageerror', e => erreursConsole.push(String(e)));
 
+// ── Faux services externes (Open-Meteo, taux de change) ──
+const jours = [...Array(7)].map((_, i) => { const d = new Date(); d.setDate(d.getDate() + i); return d.toISOString().slice(0, 10); });
+const heure = new Date().toISOString().slice(0, 13) + ':00';
+await contexte.route('https://api.open-meteo.com/**', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({
+  elevation: 412,
+  current: { time: heure, temperature_2m: 29.4, relative_humidity_2m: 70, precipitation: 0, wind_speed_10m: 8, weather_code: 2 },
+  hourly: { time: [heure], soil_moisture_0_to_1cm: [0.31], soil_moisture_3_to_9cm: [0.33], soil_moisture_9_to_27cm: [0.35] },
+  daily: { time: jours, weather_code: [2, 63, 95, 3, 1, 0, 61], temperature_2m_max: [31, 29, 30, 30, 31, 32, 30],
+    temperature_2m_min: [21, 21, 22, 20, 21, 21, 21], precipitation_sum: [0, 12, 42, 0, 0, 0, 3],
+    precipitation_probability_max: [10, 80, 95, 20, 5, 0, 40], et0_fao_evapotranspiration: [4, 3, 3, 4.5, 4.8, 5, 4],
+    wind_speed_10m_max: [12, 18, 20, 10, 9, 8, 14] } }) }));
+await contexte.route('https://open.er-api.com/**', r => r.fulfill({ contentType: 'application/json',
+  body: JSON.stringify({ result: 'success', time_last_update_utc: new Date().toUTCString(), rates: { CDF: 2293.15 } }) }));
+
 // ── Faux Supabase ──
+const prixServeur = [];
 const envois = [];
 let iaAppels = 0;
+let dernierPromptIA = '';
 await page.route('https://hxnidhownajcfqcllywv.supabase.co/**', async route => {
   const req = route.request();
   const url = new URL(req.url());
@@ -35,10 +51,15 @@ await page.route('https://hxnidhownajcfqcllywv.supabase.co/**', async route => {
   if (url.pathname === '/auth/v1/signup') {
     return rep(200, { access_token: 'jeton-test', refresh_token: 'r', expires_in: 3600, user: { id: 'u1', email: corps.email } });
   }
-  if (url.pathname === '/rest/v1/profils') return rep(200, [{ id: 'u1', nom_complet: 'Alice Mbuyi', role: 'producteur' }]);
+  if (url.pathname === '/rest/v1/profils') return rep(200, [{ id: 'u1', nom_complet: 'Alice Mbuyi', role: 'agent' }]);
+  if (url.pathname === '/rest/v1/prix_marche') {
+    if (req.method() === 'POST') { const r = { ...corps[0], id: 'p' + prixServeur.length, created_by: 'u1' }; prixServeur.unshift(r); envois.push({ table: 'prix_marche', record: corps[0] }); return rep(201, [r]); }
+    return rep(200, prixServeur);
+  }
   if (url.pathname === '/rest/v1/fermes' && req.method() === 'GET') return rep(200, []);
   if (url.pathname === '/functions/v1/ask-ai') {
     iaAppels++;
+    dernierPromptIA = corps.prompt;
     return rep(200, { answer: '**Priorité** : semer après la pluie.\n- Préparer le sol\n- Vérifier les semences', modele: 'test' });
   }
   if (url.pathname.startsWith('/rest/v1/') && req.method() === 'POST') {
@@ -91,7 +112,7 @@ await page.screenshot({ path: `${OUT}/2-ferme.png` });
 await page.click('text=Enregistrer ma ferme');
 await attendre(800);
 verifier(await actif() === 's-home', 'Ferme enregistrée → accueil');
-verifier((await page.textContent('#home-user-name')) === 'Alice', 'Prénom réel dans l\'en-tête');
+verifier((await page.textContent('#home-user-name')) === ', Alice', 'Prénom réel dans l\'en-tête');
 verifier((await page.textContent('#home-date-ferme')).includes('Ferme Mbuyi — Kwilu'), 'Ferme réelle dans l\'en-tête');
 const ferme = envois.find(e => e.table === 'fermes');
 verifier(ferme && ferme.record.position === 'SRID=4326;POINT(18.8167 -5.0412)' && ferme.record.gps_precision_m === 7 && !!ferme.record.gps_capture_le,
@@ -156,9 +177,11 @@ verifier(envois.some(e => e.table === 'journal_entrees' && e.record.type_activit
 
 // 7. IA via la fonction serveur
 await page.evaluate(() => goTo('s-finances'));
-await page.click('text=Analyse rentabilité IA');
+await page.click('#finances-ia .action-btn');
 await attendre(700);
 verifier(iaAppels === 1 && (await page.textContent('#ai-output')).includes('semer après la pluie'), 'Conseil IA reçu via ask-ai (aucun appel direct à Anthropic)');
+verifier(dernierPromptIA.includes('Mutombo Trading') && dernierPromptIA.includes('Ferme Mbuyi') && !dernierPromptIA.includes('142 300'),
+  'Question IA construite à partir des vraies ventes (plus de chiffres inventés)');
 await page.screenshot({ path: `${OUT}/6-ia.png` });
 await page.evaluate(() => closeAI());
 
@@ -169,7 +192,51 @@ verifier((await page.textContent('#sync-status-badge')) === 'OK', 'Paramètres :
 verifier(!(await page.content()).includes('api-key-input'), 'Paramètres : plus de champ « Clé API »');
 await page.screenshot({ path: `${OUT}/7-parametres.png` });
 
-// 9. Déconnexion → écran de connexion
+// 9. Données fictives retirées, données réelles affichées
+await page.evaluate(() => goTo('s-home'));
+await attendre(600);
+const accueil = await page.textContent('#s-home');
+verifier(!/Jean-Pierre|Kalonji|142k|Mukeba|CBPP/.test(accueil), 'Accueil : plus aucune donnée fictive');
+verifier((await page.textContent('#home-stat-revenus')) === '62,5k FC', 'Accueil : ventes du mois calculées (17 500 + 45 000 reprise)');
+verifier((await page.textContent('#home-banner-ferme')) === 'Ferme Mbuyi', 'Accueil : bannière avec la vraie ferme');
+verifier(await page.isVisible('#home-revenus-chart .chart-bar.highlight'), 'Accueil : graphique des ventes calculé');
+await page.screenshot({ path: `${OUT}/8-accueil-reel.png` });
+
+await page.evaluate(() => goTo('s-elevage'));
+verifier((await page.textContent('#s-elevage')).includes('Aucun animal enregistré'), 'Élevage : écran « aucune donnée » au lieu des 15 bovins fictifs');
+
+// 10. Météo réelle (GPS de la ferme)
+await page.evaluate(() => goTo('s-meteo'));
+await attendre(900);
+const meteo = await page.textContent('#meteo-contenu');
+verifier(meteo.includes('Prévisions 7 jours') && meteo.includes('29°C'), 'Météo : conditions actuelles et prévisions affichées');
+verifier(meteo.includes('Forte pluie prévue (42 mm)'), 'Météo : alerte de forte pluie selon le seuil');
+verifier(meteo.includes('Bilan hydrique') && meteo.includes('Humidité du sol'), 'Météo : bilan hydrique et humidité du sol');
+verifier(meteo.includes('Open-Meteo.com'), 'Météo : source citée');
+verifier(Number(await page.textContent('#home-alert-count')) >= 1, 'Alerte météo reprise dans les alertes de l\'accueil');
+await page.screenshot({ path: `${OUT}/9-meteo.png`, fullPage: true });
+
+// 11. Marché : change + saisie d'un prix (agent)
+await page.evaluate(() => goTo('s-marche'));
+await attendre(700);
+verifier(/2\s293/.test(await page.textContent('#marche-change')), 'Marché : taux de change USD/FC affiché avec sa source');
+verifier(await page.isVisible('#marche-ajout'), 'Marché : un agent voit le bouton de saisie des prix');
+await page.click('#marche-ajout .action-btn');
+await page.fill('#prix-produit', 'Maïs');
+await page.fill('#prix-montant', '400');
+await page.fill('#prix-marche', 'Marché central de Bulungu');
+await page.fill('#prix-province', 'Kwilu');
+await page.click('#prix-submit');
+verifier((await page.textContent('#prix-message')).includes('source'), 'Prix sans source refusé avec un message');
+await page.fill('#prix-source', 'Relevé agent');
+await page.click('#prix-submit');
+await attendre(800);
+verifier(await actif() === 's-marche' && (await page.textContent('#marche-prix')).includes('Marché central de Bulungu'), 'Prix enregistré et affiché');
+verifier((await page.textContent('#marche-prix')).includes('Ma province'), 'Prix de la province de la ferme signalé');
+await page.screenshot({ path: `${OUT}/10-marche.png`, fullPage: true });
+
+// 12. Déconnexion → écran de connexion
+await page.evaluate(() => goTo('s-settings'));
 await page.click('text=Se déconnecter');
 await attendre(500);
 verifier(await actif() === 's-auth', 'Déconnexion → écran de connexion');

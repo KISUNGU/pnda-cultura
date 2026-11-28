@@ -42,13 +42,14 @@ supabase/
 │   ├── 20261128100200_activites.sql         journal, ventes, récoltes, calendrier, tâches
 │   ├── 20261128100300_ia_qualite.sql        journal IA, limite 1 appel/10 s, contrôle GPS
 │   ├── 20261128100400_revoquer_fonctions_trigger.sql  fonctions de trigger retirées de l'API
-│   └── 20261128110000_taches_aligner_formulaire.sql   priorités et champs du formulaire Tâches
+│   ├── 20261128110000_taches_aligner_formulaire.sql   priorités et champs du formulaire Tâches
+│   └── 20261128120000_prix_marche.sql                 relevés de prix (agents / admins)
 ├── functions/ask-ai/
 │   ├── index.ts                         point d'entrée (Deno)
 │   ├── handler.ts                       logique testable
 │   └── handler.test.ts                  10 tests unitaires
 └── tests/
-    └── 01_acces_et_donnees.test.sql     54 tests pgTAP (sécurité, intégrité, GPS, IA)
+    └── 01_acces_et_donnees.test.sql     61 tests pgTAP (sécurité, intégrité, GPS, IA)
 scripts/test-db/
 ├── run.sh                               lance les tests SQL sans Docker
 └── supabase_shim.sql                    imitation minimale de Supabase (TESTS UNIQUEMENT)
@@ -70,6 +71,7 @@ scripts/test-db/
 | `evenements_calendrier` | `calendar_events` | calendrier agricole |
 | `taches` | `tasks` | tâches et priorités |
 | `ia_requetes` | — | trace des appels IA (taille seulement, pas le texte) |
+| `prix_marche` | — | relevés de prix : produit, marché, prix, devise, **date et source obligatoires** ; saisis par agent/admin, lus par tous les connectés |
 | `v_controle_gps` (vue) | — | anomalies GPS à corriger |
 
 Règles communes à toutes les tables de données :
@@ -144,7 +146,7 @@ Solutions : changer de réseau (partage de connexion du téléphone), ou appliqu
 chaque fichier de `supabase/migrations/` dans *SQL Editor*, puis enregistrer sa
 version dans `supabase_migrations.schema_migrations` pour garder l'historique cohérent.
 
-> État au 28/11/2026 : les 6 migrations sont appliquées sur le projet
+> État au 28/11/2026 : les 7 migrations sont appliquées sur le projet
 > `pnda-cultura` (réf. `hxnidhownajcfqcllywv`, eu-west-1), historique aligné.
 
 ### 5.3 Déployer la fonction IA
@@ -182,7 +184,7 @@ where id = (select id from auth.users where email = 'ton.email@exemple.cd');
 
 ```bash
 sudo apt-get install postgresql-16 postgresql-16-postgis-3 postgresql-16-pgtap
-bash scripts/test-db/run.sh        # → « ✔ Tous les tests passent » (54 tests)
+bash scripts/test-db/run.sh        # → « ✔ Tous les tests passent » (61 tests)
 ```
 
 Avec Docker Desktop, l'équivalent officiel est `npx supabase start` puis `npx supabase test db`.
@@ -203,7 +205,8 @@ Fichiers côté application :
 |---|---|
 | `assets/js/config.js` | URL du projet et clé **publishable** (publique par conception) |
 | `assets/js/backend.js` | connexion, file d'attente hors ligne, synchronisation, appel IA (`fetch` seul, sans dépendance) |
-| `assets/js/app.js` | écrans : connexion, ferme, saisies, paramètres |
+| `assets/js/donnees-externes.js` | météo, humidité du sol, ET0, alertes (Open-Meteo), taux de change USD/FC — avec cache hors ligne |
+| `assets/js/app.js` | écrans : connexion, ferme, saisies, accueil, finances, météo, marché, paramètres |
 
 Fonctionnement :
 
@@ -223,7 +226,22 @@ Codes renvoyés par `ask-ai` : `200` réponse, `400` question invalide, `401` no
 connecté, `429` moins de 10 s depuis la question précédente, `502/504` service IA
 indisponible.
 
-### 7.1 Réglages Supabase Auth à faire (tableau de bord)
+### 7.1 Données externes (sans clé API)
+
+| Donnée | Source | Remarques |
+|---|---|---|
+| Météo 7 jours, pluie, ET0, humidité du sol | [Open-Meteo](https://open-meteo.com) (CC BY 4.0) | Position GPS de la ferme ; à défaut, localité ou territoire géocodé en RDC, homonymes départagés par la province. Gratuit pour un usage **non commercial** : vérifier que ce cadre convient au PNDA. |
+| Taux USD → FC | ExchangeRate-API (`open.er-api.com`) | Taux **indicatif, non officiel** (pas celui de la Banque Centrale du Congo). |
+| Prix des marchés | Table `prix_marche` | Aucune API fiable : saisis par les agents, avec source et date. |
+
+Seuils d'alerte **provisoires, à valider**, modifiables en un seul endroit
+(`SEUILS` dans `donnees-externes.js`) : pluie ≥ 30 mm/jour, chaleur ≥ 35 °C,
+vent ≥ 40 km/h. Le bilan hydrique (pluie − ET0 sur 7 jours) signale un déficit
+sans seuil arbitraire.
+
+Hors ligne, chaque écran affiche la dernière valeur connue avec sa date.
+
+### 7.2 Réglages Supabase Auth à faire (tableau de bord)
 
 - *Authentication → URL Configuration* → **Site URL** = adresse publique de
   l'application (ex. `https://kisungu.github.io/pnda-cultura/`), sinon le lien de
@@ -238,12 +256,13 @@ indisponible.
   (`file://`) n'est pas compatible avec cette restriction : utiliser
   `python -m http.server 8080`.
 
-### 7.2 Tests de l'application
+### 7.3 Tests de l'application
 
 ```bash
 node --test tests/backend.test.mjs                 # 13 tests, faux serveur
+node --test tests/donnees-externes.test.mjs        # 11 tests, réponses météo/change simulées
 npm i playwright && npx playwright install chromium
-node tests/parcours-navigateur.mjs . /tmp/captures # 29 vérifications, Supabase simulé
+node tests/parcours-navigateur.mjs . /tmp/captures # 45 vérifications, Supabase et API simulés
 ```
 
 ---
@@ -257,9 +276,9 @@ node tests/parcours-navigateur.mjs . /tmp/captures # 29 vérifications, Supabase
   format officiel.
 - **Connexion par téléphone (SMS)** : possible avec Supabase Auth, mais demande un
   fournisseur SMS payant (Twilio, Africa's Talking…). Pour l'instant : e-mail + mot de passe.
-- **Données de démonstration** : les écrans gardent leurs exemples fixes (Jean-Pierre,
-  Ferme Kalonji, chiffres de mai 2026…). Les saisies réelles s'affichent au-dessus.
-  Retirer ces exemples est une décision à prendre.
+- **Données de démonstration** : retirées. Les modules sans base (élevage, pisciculture,
+  stocks, sol, communauté, parcelles) affichent « aucune donnée ».
+- **Dépenses** : pas encore suivies ; les finances n'affichent que les ventes (ce n'est pas un bénéfice).
 - **Parcelles, élevage, pisciculture, stocks** : pas encore de formulaire de création ;
   les lieux des formulaires restent des listes fixes (texte libre côté base).
 - **`sw.js`** : enregistré par `app.js` mais absent (mode hors ligne complet de la
@@ -272,3 +291,32 @@ node tests/parcours-navigateur.mjs . /tmp/captures # 29 vérifications, Supabase
   vérifier qu'il est toujours disponible ; modifiable par le secret `ANTHROPIC_MODEL`.
 - Élevage, pisciculture, stocks, sol : tables à ajouter quand leurs formulaires de
   saisie existeront dans l'application.
+
+---
+
+## 9. Comptes et données de test
+
+1. **Créer les comptes sans e-mail de confirmation** : *Authentication → Users →
+   Add user → Create new user*, cocher **Auto Confirm User**. Utiliser des adresses
+   clairement identifiables (ex. `test.agent@…`).
+2. **Donner un rôle** (SQL Editor) :
+
+```sql
+update public.profils set role = 'agent'
+where id = (select id from auth.users where email = 'test.agent@exemple.cd');
+
+update public.profils set role = 'superviseur', province_supervision = 'Kwilu'
+where id = (select id from auth.users where email = 'test.superviseur@exemple.cd');
+```
+
+3. **Rattacher un agent à une ferme** (le propriétaire peut aussi le faire) :
+
+```sql
+insert into public.ferme_membres (ferme_id, user_id, role_membre)
+select f.id, u.id, 'agent'
+from public.fermes f, auth.users u
+where f.nom = 'Ferme Test Kwilu' and u.email = 'test.agent@exemple.cd';
+```
+
+4. **Données de test** : les saisir depuis l'application (c'est ce qui teste vraiment
+   la chaîne complète), en préfixant les noms par `TEST` pour les retrouver.

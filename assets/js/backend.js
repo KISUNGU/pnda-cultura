@@ -337,6 +337,26 @@
     return rec;
   }
 
+  /** Met à jour la ferme courante (ex. ajout de la position GPS). Possible hors ligne. */
+  function mettreAJourFerme(changements) {
+    const f = exigerFerme();
+    const maj = { ...f, ...changements };
+    if (changements.position && typeof changements.position === 'object' && changements.position.latitude != null) {
+      const p = changements.position;
+      maj.position = `SRID=4326;POINT(${p.longitude} ${p.latitude})`;
+      maj.gps_precision_m = p.precision != null ? Math.round(p.precision * 100) / 100 : null;
+      maj.gps_capture_le = p.capture || new Date().toISOString();
+    } else if (maj.position && typeof maj.position === 'object' && Array.isArray(maj.position.coordinates)) {
+      // Position renvoyée par le serveur en GeoJSON : renvoyée telle quelle en EWKT.
+      const [lon, lat] = maj.position.coordinates;
+      maj.position = `SRID=4326;POINT(${lon} ${lat})`;
+    }
+    ecrire(K.ferme, { ...maj, _enAttente: true });
+    ajouterOutbox('fermes', maj);
+    notifier({ type: 'contexte' });
+    return maj;
+  }
+
   /* ── Cache local et file d'attente ───────────────────────────────── */
   function cache(table) { return lire(K.cache(table), []); }
 
@@ -484,6 +504,10 @@
     ecrire(K.erreurs, erreurs);
     const ligne = cache(element.table).find(l => l.id === element.record.id);
     if (ligne) mettreEnCache(element.table, { ...ligne, _enAttente: false, _erreur: erreur.message });
+    const f = ferme();
+    if (element.table === 'fermes' && f && f.id === element.record.id) {
+      ecrire(K.ferme, { ...f, _enAttente: false, _erreur: erreur.message });
+    }
     notifier({ type: 'erreur_saisie', table: element.table, message: erreur.message });
   }
 
@@ -564,6 +588,41 @@
     return bilan;
   }
 
+  /* ── Prix du marché (données partagées, non rattachées à une ferme) ─ */
+  const COLONNES_PRIX = ['produit', 'marche', 'province', 'territoire', 'unite', 'prix', 'devise',
+                         'date_releve', 'source', 'notes'];
+
+  /** Derniers relevés ; hors ligne, la dernière liste connue (avec sa date). */
+  async function listerPrix() {
+    try {
+      const lignes = await api('/rest/v1/prix_marche?deleted_at=is.null&order=date_releve.desc,created_at.desc&limit=300&select=*');
+      const r = { lignes, le: new Date().toISOString(), perime: false };
+      ecrire('pnda_prix_marche', r);
+      return r;
+    } catch (e) {
+      const enCache = lire('pnda_prix_marche', null);
+      if (enCache) return { ...enCache, perime: true };
+      throw e;
+    }
+  }
+
+  /** Saisie d'un relevé (agent ou admin). Nécessite le réseau. */
+  async function ajouterPrix(champs) {
+    const lignes = await api('/rest/v1/prix_marche', {
+      method: 'POST',
+      body: [choisir(champs, COLONNES_PRIX)],
+      prefer: 'return=representation'
+    });
+    await listerPrix().catch(() => null);
+    return lignes[0];
+  }
+
+  /** Rôle de l'utilisateur connecté (profil chargé à la connexion). */
+  function peutSaisirPrix() {
+    const p = profil();
+    return !!p && ['agent', 'admin'].includes(p.role);
+  }
+
   /* ── IA ──────────────────────────────────────────────────────────── */
   async function demanderIA(prompt, { module = null, contexte = null } = {}) {
     const r = await api('/functions/v1/ask-ai', {
@@ -585,12 +644,14 @@
     // session
     session, inscrire, connecter, deconnecter, jetonValide,
     // contexte
-    profil, ferme, chargerContexte, creerFerme,
+    profil, ferme, chargerContexte, creerFerme, mettreAJourFerme,
     // données
     enregistrer, modifier, supprimer, lister, cache,
     // synchronisation
     synchroniser, demarrerSyncAuto, enAttente, erreursSaisies, importerAnciennesDonnees,
     derniereSync: () => lire(K.derniereSync, null),
+    // marché
+    listerPrix, ajouterPrix, peutSaisirPrix,
     // IA
     demanderIA,
     // divers

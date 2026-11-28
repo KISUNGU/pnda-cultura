@@ -326,6 +326,40 @@ select throws_ok(
 
 
 -- ---------------------------------------------------------------------
+-- Prix du marché : saisis par agent/admin, lus par tous les connectés
+-- ---------------------------------------------------------------------
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000c","role":"authenticated"}', true);
+select lives_ok(
+  $$insert into public.prix_marche (id, produit, marche, province, unite, prix, date_releve, source)
+    values ('40000000-0000-0000-0000-000000000001', 'Maïs', 'Marché central de Bulungu', 'Kwilu', 'kg', 350, current_date, 'Relevé agent')$$,
+  'Un agent saisit un prix'
+);
+select throws_ok(
+  $$insert into public.prix_marche (produit, marche, unite, prix, date_releve, source)
+    values ('Maïs', 'X', 'kg', 350, current_date, ' ')$$,
+  '23514', null,
+  'Prix sans source refusé'
+);
+select throws_ok(
+  $$insert into public.prix_marche (produit, marche, unite, prix, date_releve, source)
+    values ('Maïs', 'X', 'kg', 0, current_date, 'Relevé')$$,
+  '23514', null,
+  'Prix nul refusé'
+);
+
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true);
+select is((select count(*)::int from public.prix_marche), 1, 'Un producteur lit les prix');
+select throws_ok(
+  $$insert into public.prix_marche (produit, marche, unite, prix, date_releve, source)
+    values ('Maïs', 'X', 'kg', 10, current_date, 'Moi')$$,
+  '42501', null,
+  'Un producteur ne peut pas saisir de prix'
+);
+update public.prix_marche set prix = 1 where id = '40000000-0000-0000-0000-000000000001';
+select is((select prix from public.prix_marche where id = '40000000-0000-0000-0000-000000000001'), 350.00::numeric,
+  'Un producteur ne peut pas modifier un prix');
+
+-- ---------------------------------------------------------------------
 -- Visiteur non connecté (anon) : aucun accès
 -- ---------------------------------------------------------------------
 reset role;
@@ -336,6 +370,7 @@ select throws_ok($$select count(*) from public.fermes$$, '42501', null, 'anon : 
 select throws_ok($$select count(*) from public.ventes$$, '42501', null, 'anon : lecture des ventes interdite');
 select throws_ok($$select public.ia_ouvrir_requete('x', 1, 'x')$$, '42501', null, 'anon : appel IA interdit');
 select throws_ok($$select public.creer_profil_utilisateur()$$, '42501', null, 'anon : fonction de trigger non appelable');
+select throws_ok($$select count(*) from public.prix_marche$$, '42501', null, 'anon : lecture des prix interdite');
 
 reset role;
 set local role authenticated;

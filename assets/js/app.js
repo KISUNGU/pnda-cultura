@@ -92,6 +92,10 @@ function goTo(id) {
     const scrollArea = el.querySelector('.scroll-area');
     if (scrollArea) scrollArea.scrollTop = 0;
   }
+  if (window.PNDABackend && PNDABackend.ferme()) {
+    if (id === 's-meteo' && !meteoCourante) chargerMeteo();
+    if (id === 's-marche') chargerMarche();
+  }
 }
 
 /**
@@ -464,6 +468,7 @@ async function submitFerme() {
   goTo('s-home');
   showToast('Ferme enregistrée ✓');
   PNDABackend.synchroniser();
+  chargerDonneesExternes();
 }
 
 /** Après connexion : profil, ferme, reprise des anciennes saisies, synchro. */
@@ -487,6 +492,7 @@ async function demarrerSession() {
   rafraichirTout();
   goTo('s-home');
   PNDABackend.synchroniser();
+  chargerDonneesExternes();
 }
 
 function importerAnciennesSaisies() {
@@ -562,7 +568,7 @@ function renderHeader() {
   const p = PNDABackend.profil();
   const f = PNDABackend.ferme();
   const nom = document.getElementById('home-user-name');
-  if (nom && p && p.nom_complet) nom.textContent = p.nom_complet.split(/\s+/)[0];
+  if (nom) nom.textContent = p && p.nom_complet ? `, ${p.nom_complet.split(/\s+/)[0]}` : '';
   const ligne = document.getElementById('home-date-ferme');
   if (ligne && f) {
     const date = todayFR();
@@ -587,6 +593,14 @@ function rafraichirTout() {
   renderJournal();
   renderSales();
   renderTasks();
+  renderTraitements();
+  renderEtatsVides();
+  renderFinances();
+  renderHome();
+  renderProfil();
+  renderAlertes();
+  renderMeteo();
+  renderMarche();
   prefillDates();
 }
 
@@ -907,6 +921,582 @@ function renderTasks() {
 
 
 /* ──────────────────────────────────────────
+   9. DONNÉES RÉELLES — accueil, alertes, finances, météo, marché, profil
+   Aucune valeur n'est inventée : sans donnée, l'écran l'indique.
+────────────────────────────────────────── */
+
+const MOIS_COURTS = ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Juin', 'Juil', 'Août', 'Sep', 'Oct', 'Nov', 'Déc'];
+const ROLES = { producteur: 'Producteur', agent: 'Agent de terrain', superviseur: 'Superviseur', admin: 'Administrateur' };
+
+/* Dernières données externes chargées (météo, taux de change). */
+let meteoCourante = null;
+let changeCourant = null;
+
+/** Montant d'une vente : celui calculé par la base, sinon quantité × prix. */
+function montantVente(v) {
+  return v.montant_total != null ? Number(v.montant_total) : Number(v.quantite) * Number(v.prix_unitaire);
+}
+
+/** Format court : 142 300 → « 142k FC ». */
+function formatFCCourt(v) {
+  if (Math.abs(v) >= 1e6) return `${(v / 1e6).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} M FC`;
+  if (Math.abs(v) >= 1e4) return `${(v / 1e3).toLocaleString('fr-FR', { maximumFractionDigits: 1 })}k FC`;
+  return formatFC(v);
+}
+
+function moisCle(iso) { return (iso || '').slice(0, 7); }
+function moisCourant() { return PNDABackend.aujourdhuiISO().slice(0, 7); }
+
+function basculerVide(idVide, n) {
+  const el = document.getElementById(idVide);
+  if (el) el.hidden = n > 0;
+}
+function afficher(id, visible) {
+  const el = document.getElementById(id);
+  if (el) el.hidden = !visible;
+}
+function texte(id, valeur) {
+  const el = document.getElementById(id);
+  if (el) el.textContent = valeur;
+}
+
+/** Ventes en FC (les ventes en $ sont exclues des totaux en FC). */
+function ventesCDF() {
+  return listerSaisies('ventes').filter(v => (v.devise || 'CDF') === 'CDF');
+}
+
+function tachesAFaire() {
+  return listerSaisies('taches').filter(t => !t.terminee);
+}
+
+
+/* ── Alertes (météo, tâches, saisies refusées) ────────────────────── */
+
+function collecterAlertes() {
+  const alertes = [];
+  const aujourdhui = PNDABackend.aujourdhuiISO();
+
+  if (meteoCourante && meteoCourante.analyse) {
+    for (const a of meteoCourante.analyse.alertes) {
+      alertes.push({
+        niveau: a.niveau, icone: { pluie: 'rainy', chaleur: 'thermostat', vent: 'air', deficit: 'water_drop' }[a.type] || 'warning',
+        titre: a.texte, sous: a.date ? dateCourte(a.date) : '', cible: 's-meteo', badge: 'Météo'
+      });
+    }
+  }
+  for (const t of tachesAFaire()) {
+    const enRetard = t.echeance && t.echeance < aujourdhui;
+    const prioritaire = ['urgent', 'critique'].includes(t.priorite);
+    if (enRetard || (prioritaire && (!t.echeance || t.echeance <= aujourdhui))) {
+      alertes.push({
+        niveau: 'danger', icone: 'task_alt', titre: t.titre,
+        sous: enRetard ? `En retard (échéance ${dateCourte(t.echeance)})` : 'Tâche prioritaire',
+        cible: 's-taches', badge: 'Tâche'
+      });
+    }
+  }
+  const refusees = PNDABackend.erreursSaisies().length;
+  if (refusees) {
+    alertes.push({ niveau: 'danger', icone: 'error', titre: `${refusees} saisie(s) refusée(s) par le serveur`,
+      sous: 'Voir le détail dans Paramètres', cible: 's-settings', badge: 'Données' });
+  }
+  return alertes;
+}
+
+function htmlLigneAlerte(a, fermerPopover) {
+  const classe = a.niveau === 'danger' ? 'danger' : 'warn';
+  const badge = a.niveau === 'danger' ? 'badge-red' : a.niveau === 'info' ? 'badge-blue' : 'badge-orange';
+  return `<div class="alert-row" role="button" tabindex="0" onclick="goTo('${a.cible}')${fermerPopover ? ';toggleAlerts()' : ''}">`
+    + `<div class="alert-row-icon ${classe}"><span class="material-symbols-rounded filled">${a.icone}</span></div>`
+    + `<div class="alert-row-body"><div class="alert-row-title">${escapeHTML(a.titre)}</div>`
+    + `<div class="alert-row-sub">${escapeHTML(a.sous)}</div></div>`
+    + `<span class="badge ${badge}">${escapeHTML(a.badge)}</span></div>`;
+}
+
+function renderAlertes() {
+  const alertes = collecterAlertes();
+  const n = alertes.length;
+  const badge = document.getElementById('home-alert-count');
+  if (badge) { badge.textContent = n; badge.hidden = n === 0; }
+  texte('home-stat-alertes', String(n));
+
+  const vide = '<div class="alert-row"><div class="alert-row-body"><div class="alert-row-sub">Aucune alerte pour le moment.</div></div></div>';
+  const pop = document.getElementById('alerts-popover-list');
+  if (pop) pop.innerHTML = n ? alertes.map(a => htmlLigneAlerte(a, true)).join('') : vide;
+  const notif = document.getElementById('notif-liste');
+  if (notif) {
+    notif.innerHTML = n
+      ? `<div class="card">${alertes.map(a => htmlLigneAlerte(a, false)).join('')}</div>`
+      : '<div class="empty-state"><span class="material-symbols-rounded empty-state-icon">notifications_off</span>'
+        + '<div class="empty-state-title">Aucune alerte</div><p class="empty-state-text">Les alertes météo, les tâches en retard et les saisies refusées apparaîtront ici.</p></div>';
+  }
+  // Bandeaux de l'accueil : deux alertes les plus importantes.
+  const home = document.getElementById('home-alerts');
+  if (home) {
+    home.innerHTML = alertes.slice(0, 2).map(a =>
+      `<div class="alert-banner ${a.niveau === 'danger' ? 'danger' : a.niveau === 'info' ? 'info' : 'warn'}" role="button" tabindex="0" onclick="goTo('${a.cible}')">`
+      + `<span class="material-symbols-rounded alert-icon filled">${a.icone}</span>`
+      + `<div><div class="alert-title">${escapeHTML(a.titre)}</div><div class="alert-msg">${escapeHTML(a.sous)}</div></div></div>`
+    ).join('');
+  }
+}
+
+
+/* ── Accueil ──────────────────────────────────────────────────────── */
+
+function renderHome() {
+  const f = PNDABackend.ferme();
+  const ventesMois = ventesCDF().filter(v => moisCle(v.date_vente) === moisCourant());
+  const totalMois = ventesMois.reduce((s, v) => s + montantVente(v), 0);
+  const aFaire = tachesAFaire().length;
+
+  texte('home-stat-revenus', ventesMois.length ? formatFCCourt(totalMois) : '0 FC');
+  texte('home-stat-taches', String(aFaire));
+
+  if (f) {
+    texte('home-banner-ferme', f.nom);
+    texte('home-banner-sub', [f.localite, f.territoire, f.province].filter(Boolean).join(' · ') || 'Localisation non renseignée');
+  }
+
+  const badges = {
+    parcelles: 'À venir',
+    recoltes: `${listerSaisies('recoltes').length} lot(s)`,
+    meteo: meteoCourante?.analyse?.actuel
+      ? `${Math.round(meteoCourante.analyse.actuel.temperature)}°C · ${PNDAExterne.decrireCode(meteoCourante.analyse.actuel.code).texte}`
+      : '—',
+    finances: ventesMois.length ? formatFCCourt(totalMois) : '0 FC ce mois',
+    marche: changeCourant ? `1 $ = ${formatNumber(changeCourant.cdfParUsd)} FC` : 'Prix',
+    journal: `${listerSaisies('journal_entrees').length} entrée(s)`,
+    taches: `${aFaire} à faire`,
+    credit: 'Simuler',
+    bientot: 'Bientôt'
+  };
+  document.querySelectorAll('[data-badge]').forEach(el => {
+    const cle = el.dataset.badge;
+    el.textContent = badges[cle] ?? '—';
+    el.className = `badge ${cle === 'bientot' || cle === 'parcelles' ? 'badge-blue' : cle === 'taches' && aFaire ? 'badge-orange' : 'badge-green'}`;
+  });
+
+  renderGraphiqueVentes();
+}
+
+/** Ventes des 6 derniers mois (FC), calculées à partir des saisies. */
+function renderGraphiqueVentes() {
+  const el = document.getElementById('home-revenus-chart');
+  if (!el) return;
+  const maintenant = new Date();
+  const mois = [];
+  for (let i = 5; i >= 0; i--) {
+    const d = new Date(maintenant.getFullYear(), maintenant.getMonth() - i, 1);
+    mois.push({ cle: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`, label: MOIS_COURTS[d.getMonth()], total: 0 });
+  }
+  for (const v of ventesCDF()) {
+    const m = mois.find(x => x.cle === moisCle(v.date_vente));
+    if (m) m.total += montantVente(v);
+  }
+  const max = Math.max(...mois.map(m => m.total));
+  if (!max) {
+    el.innerHTML = '<p class="form-hint" style="padding:0 16px 12px">Aucune vente enregistrée sur les 6 derniers mois.</p>';
+    return;
+  }
+  el.innerHTML = '<div class="chart-wrap"><div class="chart-bars">'
+    + mois.map((m, i) => `<div class="chart-bar${i === 5 ? ' highlight' : ''}" style="height:${Math.max(4, Math.round(m.total / max * 100))}%" title="${escapeHTML(m.label)} : ${escapeHTML(formatFC(m.total))}"></div>`).join('')
+    + '</div><div class="chart-labels">'
+    + mois.map(m => `<div class="chart-label">${escapeHTML(m.label)}<br>${m.total ? escapeHTML(formatFCCourt(m.total).replace(' FC', '')) : '0'}</div>`).join('')
+    + '</div></div>';
+}
+
+
+/* ── Finances ─────────────────────────────────────────────────────── */
+
+function renderFinances() {
+  const date = new Date();
+  texte('fin-mois', `Comptabilité agricole — ${date.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })}`);
+  const ventesMois = ventesCDF().filter(v => moisCle(v.date_vente) === moisCourant());
+  const total = ventesMois.reduce((s, v) => s + montantVente(v), 0);
+  texte('fin-revenus-mois', formatFC(total));
+  texte('fin-revenus-sub', ventesMois.length ? `${ventesMois.length} vente(s) ce mois` : 'Aucune vente ce mois');
+
+  const parProduit = {};
+  for (const v of ventesMois) parProduit[v.produit] = (parProduit[v.produit] || 0) + montantVente(v);
+  const el = document.getElementById('fin-par-produit');
+  if (el) {
+    const lignes = Object.entries(parProduit).sort((a, b) => b[1] - a[1]);
+    el.innerHTML = lignes.length
+      ? '<div class="card"><div class="card-head">Ventes du mois par produit</div>'
+        + lignes.map(([p, m]) => `<div class="pl-row"><div class="pl-label">${escapeHTML(p)}</div><div class="pl-amount pl-pos">+${escapeHTML(formatFC(m))}</div></div>`).join('')
+        + `<div class="pl-row total"><div class="pl-label fw-500">Total des ventes</div><div class="pl-amount pl-pos" style="font-size:15px">+${escapeHTML(formatFC(total))}</div></div>`
+        + '<p class="form-hint" style="padding:0 16px 12px">Les dépenses ne sont pas encore suivies : ce total n\'est pas un bénéfice.</p></div>'
+      : '';
+  }
+  const n = listerSaisies('ventes').length;
+  basculerVide('ventes-vide', n);
+  afficher('finances-ia', n > 0);
+}
+
+
+/* ── Listes : états vides et traitements ──────────────────────────── */
+
+const TYPES_TRAITEMENT = ['Traitement phytosanitaire', 'Fertilisation'];
+
+function renderTraitements() {
+  const el = document.getElementById('traitements-user-records');
+  if (!el) return;
+  const traitements = listerSaisies('journal_entrees').filter(e => TYPES_TRAITEMENT.includes(e.type_activite));
+  el.innerHTML = traitements.map(e => {
+    const date = [dateCourte(e.date_activite), e.heure ? e.heure.slice(0, 5) : ''].filter(Boolean).join(' · ');
+    return `<div class="journal-entry"><div class="journal-date">${escapeHTML(date)}${etatSaisie(e)}</div>`
+      + `<div class="journal-title">${escapeHTML(e.titre)}</div><div class="journal-body">${escapeHTML(e.description)}</div>`
+      + `<div class="journal-tags"><span class="badge badge-teal">${escapeHTML(e.type_activite)}</span>`
+      + (e.lieu ? `<span class="badge badge-green">${escapeHTML(e.lieu)}</span>` : '') + '</div></div>';
+  }).join('');
+  basculerVide('traitements-vide', traitements.length);
+  afficher('traitements-ia', traitements.length > 0);
+}
+
+function renderEtatsVides() {
+  const recoltes = listerSaisies('recoltes');
+  basculerVide('recoltes-vide', recoltes.length);
+  texte('recoltes-nb', String(recoltes.length));
+  const derniere = [...recoltes].sort((a, b) => (b.date_recolte || '').localeCompare(a.date_recolte || ''))[0];
+  texte('recoltes-derniere', derniere ? derniere.produit : '—');
+  texte('recoltes-derniere-sub', derniere ? `${Number(derniere.quantite).toLocaleString('fr-FR')} ${derniere.unite} · ${dateCourte(derniere.date_recolte)}` : ' ');
+
+  basculerVide('calendrier-vide', listerSaisies('evenements_calendrier').length);
+  basculerVide('journal-vide', listerSaisies('journal_entrees').length);
+  const taches = listerSaisies('taches').length;
+  basculerVide('taches-vide', taches);
+  afficher('taches-ia', taches > 0);
+}
+
+
+/* ── Profil ───────────────────────────────────────────────────────── */
+
+function renderProfil() {
+  const s = PNDABackend.session();
+  const p = PNDABackend.profil();
+  const f = PNDABackend.ferme();
+  const nom = (p && p.nom_complet) || (s && s.user.email) || '—';
+  texte('profil-nom', nom);
+  texte('profil-initiales', nom.split(/[\s@.]+/).filter(Boolean).slice(0, 2).map(m => m[0].toUpperCase()).join('') || '—');
+  texte('profil-role', [p ? ROLES[p.role] || p.role : null, f ? f.nom : null].filter(Boolean).join(' · ') || '—');
+  texte('profil-email', s ? s.user.email : '—');
+  texte('profil-ferme', f ? f.nom : 'Aucune ferme');
+  texte('profil-ferme-lieu', f ? ([f.localite, f.territoire, f.province].filter(Boolean).join(', ') || 'Localisation non renseignée') : '—');
+  const gps = f && PNDAExterne.positionGPS(f);
+  texte('profil-gps', gps
+    ? `${gps.latitude.toFixed(5)}, ${gps.longitude.toFixed(5)}${f.gps_precision_m != null ? ` · ± ${Math.round(f.gps_precision_m)} m` : ''}`
+    : 'Pas de position GPS');
+  texte('profil-nb-ventes', String(listerSaisies('ventes').length));
+  texte('profil-nb-recoltes', String(listerSaisies('recoltes').length));
+  texte('profil-nb-journal', String(listerSaisies('journal_entrees').length));
+}
+
+
+/* ── Météo ────────────────────────────────────────────────────────── */
+
+async function chargerMeteo({ forcer = false } = {}) {
+  const f = PNDABackend.ferme();
+  if (!f) return null;
+  try {
+    meteoCourante = await PNDAExterne.meteo(f, { forcer });
+  } catch (err) {
+    meteoCourante = { erreur: err.reseau ? 'Pas de connexion : météo indisponible.' : `Météo indisponible (${err.message}).` };
+  }
+  renderMeteo();
+  renderAlertes();
+  renderHome();
+  return meteoCourante;
+}
+
+function jourCourt(iso, i) {
+  if (i === 0) return 'Auj.';
+  const d = new Date(`${iso}T00:00:00`);
+  return d.toLocaleDateString('fr-FR', { weekday: 'short' }).replace('.', '');
+}
+
+function renderMeteo() {
+  const el = document.getElementById('meteo-contenu');
+  if (!el) return;
+  const m = meteoCourante;
+
+  if (!PNDABackend.ferme()) { el.innerHTML = ''; return; }
+  if (m === null) {
+    el.innerHTML = `<div class="empty-state"><span class="material-symbols-rounded empty-state-icon">location_off</span>
+      <div class="empty-state-title">Position de la ferme inconnue</div>
+      <p class="empty-state-text">Enregistrez la position GPS de la ferme (sur place, en plein air) pour obtenir la météo locale.</p>
+      <button class="form-btn" onclick="enregistrerGPSFerme()" id="meteo-gps-btn"><span class="material-symbols-rounded" style="font-size:20px">my_location</span>Enregistrer la position de la ferme</button>
+      <p class="form-hint" id="meteo-gps-info"></p></div>`;
+    return;
+  }
+  if (!m.analyse) {
+    el.innerHTML = `<div class="alert-banner warn"><span class="material-symbols-rounded alert-icon filled">cloud_off</span>
+      <div><div class="alert-title">${escapeHTML(m.erreur || 'Météo indisponible')}</div><div class="alert-msg">Réessayez quand le réseau revient.</div></div></div>
+      <div class="action-list"><button class="action-btn" onclick="chargerMeteo({forcer:true})"><span class="material-symbols-rounded action-btn-icon">refresh</span>Réessayer<span class="material-symbols-rounded action-btn-arrow">arrow_forward</span></button></div>`;
+    return;
+  }
+
+  const a = m.analyse;
+  const act = a.actuel;
+  const desc = act ? PNDAExterne.decrireCode(act.code) : null;
+  const maj = new Date(m.le).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' });
+  texte('meteo-lieu', m.lieu.source === 'gps' ? 'Position GPS de la ferme' : m.lieu.libelle);
+
+  const pct = v => (v == null ? '—' : `${Math.round(v * 100)} %`);
+  const S = PNDAExterne.SEUILS;
+
+  let html = '';
+  if (m.lieu.source === 'geocodage') {
+    html += `<div class="alert-banner info"><span class="material-symbols-rounded alert-icon filled">travel_explore</span>
+      <div><div class="alert-title">Météo de : ${escapeHTML(m.lieu.libelle)}</div>
+      <div class="alert-msg">${m.lieu.incertain ? 'Lieu incertain (province différente ou inconnue). ' : ''}Pour plus de précision, enregistrez la position GPS de la ferme.</div></div></div>
+      <div class="action-list"><button class="action-btn" onclick="enregistrerGPSFerme()" id="meteo-gps-btn"><span class="material-symbols-rounded action-btn-icon">my_location</span>Enregistrer la position GPS<span class="material-symbols-rounded action-btn-arrow">arrow_forward</span></button></div>
+      <p class="form-hint" id="meteo-gps-info" style="padding:0 16px"></p>`;
+  }
+  if (m.perime) {
+    html += `<div class="alert-banner warn"><span class="material-symbols-rounded alert-icon filled">cloud_off</span>
+      <div><div class="alert-title">Dernières prévisions connues (${escapeHTML(maj)})</div><div class="alert-msg">Pas de connexion : ces données peuvent être dépassées.</div></div></div>`;
+  }
+  if (act) {
+    html += `<div class="card"><div class="row">
+      <span class="material-symbols-rounded row-icon" style="color:var(--tertiary)">${desc.icone}</span>
+      <div class="row-body"><div class="row-title">Maintenant — ${escapeHTML(desc.texte)}</div>
+      <div class="row-sub">Humidité ${Math.round(act.humidite)} % · Vent ${Math.round(act.vent)} km/h${act.pluie ? ` · Pluie ${act.pluie} mm` : ''}</div></div>
+      <div class="row-value">${Math.round(act.temperature)}°C</div></div></div>`;
+  }
+
+  html += '<div class="section-label">Prévisions 7 jours</div><div class="weather-grid sept">'
+    + a.jours.map((j, i) => {
+      const d = PNDAExterne.decrireCode(j.code);
+      return `<div class="weather-day${i === 0 ? ' today' : ''}"><div class="weather-day-name">${escapeHTML(jourCourt(j.date, i))}</div>`
+        + `<div class="weather-day-icon"><span class="material-symbols-rounded" style="font-size:22px" title="${escapeHTML(d.texte)}">${d.icone}</span></div>`
+        + `<div class="weather-day-temp">${Math.round(j.tmax)}°<span style="font-weight:400;color:var(--on-surface-var)">/${Math.round(j.tmin)}°</span></div>`
+        + `<div class="weather-day-rain">${Math.round(j.pluie * 10) / 10} mm</div>`
+        + (j.probaPluie != null ? `<div class="weather-day-rain" style="opacity:.75">${j.probaPluie} %</div>` : '') + '</div>';
+    }).join('') + '</div>';
+
+  const bilanCouleur = a.bilan7j == null ? '' : a.bilan7j < 0 ? 'color:var(--error)' : 'color:var(--primary-dark)';
+  html += `<div class="section-label">Eau et sol (7 jours)</div>
+    <div class="metric-grid">
+      <div class="metric-card"><div class="metric-label">Pluie prévue</div><div class="metric-value">${a.pluie7j ?? '—'} mm</div><div class="metric-sub">Cumul sur 7 jours</div></div>
+      <div class="metric-card"><div class="metric-label">Évapotranspiration (ET0)</div><div class="metric-value">${a.et07j ?? '—'} mm</div><div class="metric-sub">Eau perdue par sol et plantes</div></div>
+      <div class="metric-card"><div class="metric-label">Bilan hydrique</div><div class="metric-value" style="${bilanCouleur}">${a.bilan7j != null ? (a.bilan7j > 0 ? '+' : '') + a.bilan7j : '—'} mm</div><div class="metric-sub">${a.bilan7j == null ? '' : a.bilan7j < 0 ? 'Déficit : envisager l\'irrigation' : 'Pluie suffisante'}</div></div>
+      <div class="metric-card"><div class="metric-label">Humidité du sol</div><div class="metric-value">${pct(a.sol.surface)}</div><div class="metric-sub">3–9 cm : ${pct(a.sol.cm3a9)} · 9–27 cm : ${pct(a.sol.cm9a27)}</div></div>
+    </div>`;
+
+  html += '<div class="section-label">Alertes</div>';
+  html += a.alertes.length
+    ? a.alertes.map(x => `<div class="alert-banner ${x.niveau === 'danger' ? 'danger' : x.niveau === 'info' ? 'info' : 'warn'}">
+        <span class="material-symbols-rounded alert-icon filled">${{ pluie: 'rainy', chaleur: 'thermostat', vent: 'air', deficit: 'water_drop' }[x.type]}</span>
+        <div><div class="alert-title">${escapeHTML(x.texte)}</div><div class="alert-msg">${x.date ? escapeHTML(dateCourte(x.date)) : ''}</div></div></div>`).join('')
+    : '<p class="form-hint" style="padding:0 16px">Aucune alerte sur les 7 prochains jours.</p>';
+  html += `<p class="form-hint" style="padding:6px 16px 0">Seuils d'alerte provisoires, à valider : pluie ≥ ${S.pluieForteMm} mm/jour, chaleur ≥ ${S.chaleurC} °C, vent ≥ ${S.ventFortKmh} km/h. Humidité du sol en % du volume.</p>`;
+
+  html += `<div class="action-list">
+      <button class="action-btn" onclick="askAIContexte('meteo')"><span class="material-symbols-rounded action-btn-icon filled">smart_toy</span>Que faire avec cette météo ? (IA)<span class="material-symbols-rounded action-btn-arrow">arrow_forward</span></button>
+      <button class="action-btn" onclick="chargerMeteo({forcer:true})"><span class="material-symbols-rounded action-btn-icon">refresh</span>Actualiser<span class="material-symbols-rounded action-btn-arrow">arrow_forward</span></button>
+    </div>
+    <p class="form-hint" style="padding:0 16px 16px">Mis à jour : ${escapeHTML(maj)}${a.altitude != null ? ` · Altitude ${Math.round(a.altitude)} m` : ''} · Données météo :
+      <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0)</p>`;
+  el.innerHTML = html;
+}
+
+/** Capture la position GPS sur place et l'enregistre pour la ferme. */
+function enregistrerGPSFerme() {
+  const info = document.getElementById('meteo-gps-info');
+  if (!navigator.geolocation) { if (info) info.textContent = 'Géolocalisation non disponible sur ce téléphone.'; return; }
+  if (info) info.textContent = 'Recherche de la position…';
+  setBusy('meteo-gps-btn', true);
+  navigator.geolocation.getCurrentPosition(pos => {
+    setBusy('meteo-gps-btn', false);
+    const { latitude, longitude, accuracy } = pos.coords;
+    try {
+      PNDABackend.mettreAJourFerme({ position: { latitude, longitude, precision: accuracy, capture: new Date(pos.timestamp || Date.now()).toISOString() } });
+    } catch (err) {
+      if (info) info.textContent = err.message;
+      return;
+    }
+    showToast(`Position enregistrée (± ${Math.round(accuracy)} m) ✓`);
+    PNDABackend.synchroniser();
+    chargerMeteo({ forcer: true });
+  }, err => {
+    setBusy('meteo-gps-btn', false);
+    if (info) info.textContent = err.code === 1 ? 'Autorisation de localisation refusée.' : 'Position indisponible : réessayez en plein air.';
+  }, { enableHighAccuracy: true, timeout: 30000, maximumAge: 0 });
+}
+
+
+/* ── Marché : taux de change et prix relevés ──────────────────────── */
+
+let prixCourants = null;
+
+async function chargerMarche() {
+  const [change, prix] = await Promise.allSettled([PNDAExterne.tauxChange(), PNDABackend.listerPrix()]);
+  changeCourant = change.status === 'fulfilled' ? change.value : null;
+  prixCourants = prix.status === 'fulfilled' ? prix.value : { lignes: [], erreur: true };
+  renderMarche();
+  renderHome();
+}
+
+function renderMarche() {
+  const ch = document.getElementById('marche-change');
+  if (ch) {
+    if (changeCourant) {
+      const maj = changeCourant.maj ? new Date(changeCourant.maj).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
+      ch.innerHTML = `<div class="card"><div class="row"><span class="material-symbols-rounded row-icon">currency_exchange</span>
+        <div class="row-body"><div class="row-title">1 $ US = ${escapeHTML(formatNumber(changeCourant.cdfParUsd))} FC</div>
+        <div class="row-sub">Taux indicatif du ${escapeHTML(maj)}${changeCourant.perime ? ' · hors ligne' : ''}</div></div></div>
+        <p class="form-hint" style="padding:0 16px 12px">Source : ${escapeHTML(changeCourant.source)}. Pour une transaction, vérifiez le taux du jour.</p></div>`;
+    } else {
+      ch.innerHTML = '<p class="form-hint" style="padding:0 16px">Taux de change indisponible (pas de connexion).</p>';
+    }
+  }
+
+  afficher('marche-ajout', PNDABackend.peutSaisirPrix());
+  const el = document.getElementById('marche-prix');
+  if (!el) return;
+  if (!prixCourants) { el.innerHTML = '<div class="ai-loading" style="padding:12px 16px">Chargement des prix…</div>'; return; }
+  const lignes = prixCourants.lignes || [];
+  afficher('marche-ia', lignes.length > 0);
+  if (!lignes.length) {
+    el.innerHTML = `<div class="empty-state"><span class="material-symbols-rounded empty-state-icon">storefront</span>
+      <div class="empty-state-title">${prixCourants.erreur ? 'Prix indisponibles' : 'Aucun prix relevé'}</div>
+      <p class="empty-state-text">${prixCourants.erreur ? 'Connexion nécessaire pour charger les relevés.' : 'Les agents de terrain saisissent ici les prix observés sur les marchés, avec leur source et leur date.'}</p></div>`;
+    return;
+  }
+  const provinceFerme = PNDABackend.ferme()?.province;
+  el.innerHTML = '<div class="card">' + lignes.slice(0, 60).map(p => {
+    const enUSD = p.devise === 'CDF' && changeCourant ? ` · ≈ ${(Number(p.prix) / changeCourant.cdfParUsd).toFixed(2)} $` : '';
+    const prixTxt = p.devise === 'USD' ? `${Number(p.prix).toLocaleString('fr-FR')} $` : formatFC(Number(p.prix));
+    const lieu = [p.marche, p.territoire, p.province].filter(Boolean).join(' · ');
+    const proche = provinceFerme && p.province === provinceFerme;
+    return `<div class="row"><span class="material-symbols-rounded row-icon">sell</span>
+      <div class="row-body"><div class="row-title">${escapeHTML(p.produit)} — ${escapeHTML(prixTxt)} / ${escapeHTML(p.unite)}${proche ? ' <span class="badge badge-green">Ma province</span>' : ''}</div>
+      <div class="row-sub">${escapeHTML(lieu)} · ${escapeHTML(dateCourte(p.date_releve))}${escapeHTML(enUSD)}</div>
+      <div class="row-sub" style="opacity:.8">Source : ${escapeHTML(p.source)}</div></div></div>`;
+  }).join('') + '</div>'
+  + (prixCourants.perime ? `<p class="form-hint" style="padding:0 16px">Hors ligne : liste du ${escapeHTML(new Date(prixCourants.le).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }))}.</p>` : '');
+}
+
+async function savePrix() {
+  const champs = {
+    produit: val('prix-produit'),
+    unite: val('prix-unite'),
+    prix: nombre('prix-montant'),
+    devise: val('prix-devise') || 'CDF',
+    marche: val('prix-marche'),
+    province: val('prix-province') || null,
+    territoire: val('prix-territoire') || null,
+    date_releve: val('prix-date'),
+    source: val('prix-source'),
+    notes: val('prix-notes') || null
+  };
+  if (!champs.produit || !champs.marche || !champs.date_releve || !(champs.prix > 0) || champs.source.length < 2) {
+    return setFormMessage('prix-message', 'Indiquez le produit, un prix, le marché, la date et la source.');
+  }
+  setFormMessage('prix-message', '');
+  setBusy('prix-submit', true);
+  try {
+    await PNDABackend.ajouterPrix(champs);
+  } catch (err) {
+    setFormMessage('prix-message', err.status === 403 || err.code === '42501'
+      ? 'Seuls les agents de terrain et les administrateurs peuvent saisir des prix.'
+      : messageErreur(err));
+    return;
+  } finally {
+    setBusy('prix-submit', false);
+  }
+  viderChamps(['prix-montant', 'prix-notes', 'prix-date']);
+  showToast('Relevé de prix enregistré ✓');
+  await chargerMarche();
+  goTo('s-marche');
+}
+
+
+/* ── IA : questions construites à partir des vraies données ───────── */
+
+function lignesListe(items, max, fn) {
+  return items.slice(0, max).map(fn).join('\n') || '(aucune donnée enregistrée)';
+}
+
+function resumeMeteo() {
+  const a = meteoCourante && meteoCourante.analyse;
+  if (!a) return 'Météo : non disponible.';
+  const jours = a.jours.map(j => `${j.date} : ${PNDAExterne.decrireCode(j.code).texte}, ${Math.round(j.tmin)}–${Math.round(j.tmax)} °C, pluie ${j.pluie} mm`).join('\n');
+  return `Météo 7 jours (Open-Meteo) :\n${jours}\nCumul pluie ${a.pluie7j} mm, ET0 ${a.et07j} mm, bilan hydrique ${a.bilan7j} mm, `
+    + `humidité du sol en surface ${a.sol.surface != null ? Math.round(a.sol.surface * 100) + ' %' : 'inconnue'}.`;
+}
+
+function contexteFerme() {
+  const f = PNDABackend.ferme();
+  return f ? `Ferme : ${f.nom} (${[f.localite, f.territoire, f.province, 'RDC'].filter(Boolean).join(', ')}).` : '';
+}
+
+function construirePrompt(module) {
+  const aujourdhui = PNDABackend.aujourdhuiISO();
+  const ventes = listerSaisies('ventes');
+  const fmtVente = v => `- ${v.date_vente} : ${v.produit}, ${v.quantite} ${v.unite} à ${v.prix_unitaire} ${v.devise === 'USD' ? '$' : 'FC'} (${v.acheteur || 'acheteur non précisé'})`;
+  const fmtTache = t => `- ${t.titre}${t.echeance ? ` (échéance ${t.echeance})` : ''}${t.priorite ? ` [${t.priorite}]` : ''}`;
+  const fmtRecolte = r => `- ${r.date_recolte} : ${r.produit}, ${r.quantite} ${r.unite}, ${r.etat || 'état non précisé'}, ${r.lieu_stockage || ''}`;
+  const fmtJournal = e => `- ${e.date_activite} [${e.type_activite || 'activité'}] ${e.titre} : ${e.description}`;
+
+  switch (module) {
+    case 'accueil':
+      return `Nous sommes le ${aujourdhui}.\n${resumeMeteo()}\n\nTâches à faire :\n${lignesListe(tachesAFaire(), 10, fmtTache)}\n\n`
+        + `Récoltes en stock :\n${lignesListe(listerSaisies('recoltes'), 8, fmtRecolte)}\n\n`
+        + 'Quelles sont mes 3 priorités cette semaine sur ma ferme ? Sois concret et tiens compte de la météo.';
+    case 'meteo':
+      return `${resumeMeteo()}\n\nActivités récentes :\n${lignesListe(listerSaisies('journal_entrees'), 5, fmtJournal)}\n\n`
+        + 'Quelles actions dois-je prévoir sur ma ferme avec ces conditions (semis, irrigation, drainage, protection des récoltes) ?';
+    case 'finances':
+      return `Mes ventes enregistrées (montants en FC sauf indication) :\n${lignesListe(ventes, 25, fmtVente)}\n\n`
+        + 'Mes dépenses ne sont pas encore suivies. Analyse mes ventes : quels produits rapportent le plus, et comment améliorer mes revenus ?';
+    case 'marche': {
+      const prix = (prixCourants && prixCourants.lignes) || [];
+      const fmtPrix = p => `- ${p.date_releve} : ${p.produit} ${p.prix} ${p.devise === 'USD' ? '$' : 'FC'}/${p.unite} au ${p.marche} (${p.province || 'province non précisée'})`;
+      return `Prix relevés sur les marchés :\n${lignesListe(prix, 25, fmtPrix)}\n`
+        + (changeCourant ? `Taux indicatif : 1 $ = ${Math.round(changeCourant.cdfParUsd)} FC.\n` : '')
+        + `\nMes récoltes en stock :\n${lignesListe(listerSaisies('recoltes'), 8, fmtRecolte)}\n\n`
+        + 'Où et quand vendre pour obtenir le meilleur prix ? Signale si les relevés sont trop anciens ou trop peu nombreux pour conclure.';
+    }
+    case 'traitements': {
+      const t = listerSaisies('journal_entrees').filter(e => TYPES_TRAITEMENT.includes(e.type_activite));
+      return `Historique de mes traitements et fertilisations :\n${lignesListe(t, 15, fmtJournal)}\n\n${resumeMeteo()}\n\n`
+        + 'Quels traitements ou interventions prévoir dans les prochains jours ? Rappelle les précautions d\'usage.';
+    }
+    case 'taches':
+      return `Nous sommes le ${aujourdhui}.\nMes tâches à faire :\n${lignesListe(tachesAFaire(), 20, fmtTache)}\n\n${resumeMeteo()}\n\n`
+        + 'Organise ma semaine : dans quel ordre faire ces tâches, en tenant compte de la météo ?';
+    case 'credit': {
+      const v = id => document.getElementById(id)?.value || 'non précisé';
+      return `Simulation de crédit : montant ${v('loan-amount')} FC, taux ${v('loan-rate')} %/an, durée ${v('loan-months')} mois, `
+        + `revenus nets mensuels ${v('loan-income')} FC, objet : ${v('loan-object')}. `
+        + `Mensualité calculée : ${document.getElementById('loan-monthly')?.textContent || '—'}, part des revenus : ${document.getElementById('loan-ratio')?.textContent || '—'}.\n\n`
+        + 'Ce crédit est-il raisonnable pour moi ? Quels types d\'institutions de microfinance agricole existent en RDC et quelles questions leur poser ? '
+        + 'Ne cite pas de taux ou de conditions que tu ne peux pas vérifier.';
+    }
+    default:
+      return 'Donne-moi des conseils pratiques pour ma ferme.';
+  }
+}
+
+/** Ouvre l'IA avec une question construite à partir des données de la ferme. */
+function askAIContexte(module) {
+  let prompt = `${contexteFerme()}\n${construirePrompt(module)}`;
+  if (prompt.length > 3900) prompt = prompt.slice(0, 3900);
+  askAI(prompt);
+}
+
+
+/** Charge météo et marché (au démarrage, au retour du réseau, à l'ouverture des écrans). */
+function chargerDonneesExternes() {
+  if (!window.PNDAExterne || !PNDABackend.ferme()) return;
+  chargerMeteo();
+  chargerMarche();
+}
+
+
+/* ──────────────────────────────────────────
    10. RACCOURCIS CLAVIER & GESTES
 ────────────────────────────────────────── */
 
@@ -975,6 +1565,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (['donnees', 'sync_fin', 'contexte', 'connecte', 'deconnecte'].includes(evt.type)) rafraichirTout();
     });
     PNDABackend.demarrerSyncAuto();
+    window.addEventListener('online', chargerDonneesExternes);
 
     if (PNDABackend.session()) demarrerSession();
     else goTo('s-auth');
@@ -1080,6 +1671,7 @@ if (typeof window !== 'undefined') {
     submitLogin, submitSignup, submitFerme, captureFermeGPS, logout, syncNow, loadSettings,
     saveJournalEntry, saveSale, saveHarvest, saveCalendarEvent, saveTask,
     renderJournal, renderSales, renderHarvests, renderCalendarEvents, renderTasks, rafraichirTout,
+    askAIContexte, chargerMeteo, chargerMarche, savePrix, enregistrerGPSFerme, collecterAlertes,
     showToast, animateCards,
     toggleAlerts, exportData, clearData
   };
