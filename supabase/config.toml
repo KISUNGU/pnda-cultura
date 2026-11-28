@@ -1,0 +1,10 @@
+# Configuration Supabase CLI — PNDA-Cultura
+# Les valeurs non indiquées reprennent les défauts de la CLI.
+project_id = "pnda-cultura"
+
+[db]
+major_version = 17
+
+[functions.ask-ai]
+# Le jeton Supabase Auth de l'utilisateur est exigé avant d'atteindre la fonction.
+verify_jwt = true
