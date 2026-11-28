@@ -27,7 +27,7 @@ une API REST pour chaque table. La sécurité est portée par la base elle-même
 ne lui renvoie que les lignes auxquelles il a droit.
 
 Le seul code serveur est la fonction `ask-ai`, qui garde la clé Anthropic
-hors du navigateur (aujourd'hui elle est saisie et stockée dans le téléphone).
+hors du navigateur.
 
 ---
 
@@ -41,13 +41,14 @@ supabase/
 │   ├── 20261128100100_fermes_parcelles.sql  fermes, membres, parcelles GPS
 │   ├── 20261128100200_activites.sql         journal, ventes, récoltes, calendrier, tâches
 │   ├── 20261128100300_ia_qualite.sql        journal IA, limite 1 appel/10 s, contrôle GPS
-│   └── 20261128100400_revoquer_fonctions_trigger.sql  fonctions de trigger retirées de l'API
+│   ├── 20261128100400_revoquer_fonctions_trigger.sql  fonctions de trigger retirées de l'API
+│   └── 20261128110000_taches_aligner_formulaire.sql   priorités et champs du formulaire Tâches
 ├── functions/ask-ai/
 │   ├── index.ts                         point d'entrée (Deno)
 │   ├── handler.ts                       logique testable
 │   └── handler.test.ts                  10 tests unitaires
 └── tests/
-    └── 01_acces_et_donnees.test.sql     53 tests pgTAP (sécurité, intégrité, GPS, IA)
+    └── 01_acces_et_donnees.test.sql     54 tests pgTAP (sécurité, intégrité, GPS, IA)
 scripts/test-db/
 ├── run.sh                               lance les tests SQL sans Docker
 └── supabase_shim.sql                    imitation minimale de Supabase (TESTS UNIQUEMENT)
@@ -143,19 +144,26 @@ Solutions : changer de réseau (partage de connexion du téléphone), ou appliqu
 chaque fichier de `supabase/migrations/` dans *SQL Editor*, puis enregistrer sa
 version dans `supabase_migrations.schema_migrations` pour garder l'historique cohérent.
 
-> État au 28/11/2026 : les 5 migrations sont appliquées sur le projet
+> État au 28/11/2026 : les 6 migrations sont appliquées sur le projet
 > `pnda-cultura` (réf. `hxnidhownajcfqcllywv`, eu-west-1), historique aligné.
 
 ### 5.3 Déployer la fonction IA
 
+Mettre les secrets dans `supabase\.env` (exclu de Git), une ligne `NOM=VALEUR` par secret :
+
+```
+ANTHROPIC_API_KEY=sk-ant-api...
+ALLOWED_ORIGINS=https://kisungu.github.io,http://localhost:8080
+```
+
 ```powershell
-npx supabase secrets set ANTHROPIC_API_KEY=sk-ant-...
-npx supabase secrets set ALLOWED_ORIGINS="https://kisungu.github.io,http://localhost:8080"
-# optionnel : npx supabase secrets set ANTHROPIC_MODEL=<modèle>
+npx supabase secrets set --env-file supabase\.env
+npx supabase secrets list
 npx supabase functions deploy ask-ai
 ```
 
-La clé n'est jamais écrite dans le code ni dans Git.
+La clé n'est jamais écrite dans le code ni dans Git, ni tapée en clair dans
+l'historique PowerShell.
 
 ### 5.4 Créer le premier administrateur
 
@@ -174,7 +182,7 @@ where id = (select id from auth.users where email = 'ton.email@exemple.cd');
 
 ```bash
 sudo apt-get install postgresql-16 postgresql-16-postgis-3 postgresql-16-pgtap
-bash scripts/test-db/run.sh        # → « ✔ Tous les tests passent » (53 tests)
+bash scripts/test-db/run.sh        # → « ✔ Tous les tests passent » (54 tests)
 ```
 
 Avec Docker Desktop, l'équivalent officiel est `npx supabase start` puis `npx supabase test db`.
@@ -187,42 +195,56 @@ deno test supabase/functions/ask-ai/
 
 ---
 
-## 7. Comment l'application parlera au backend (étape suivante)
+## 7. Branchement de l'application
 
-Sans ajouter de dépendance, avec `fetch` :
+Fichiers côté application :
 
-```js
-const SUPABASE_URL = 'https://<REFERENCE_ID>.supabase.co';
-const SUPABASE_KEY = '<clé publishable / anon>';   // publique par conception, protégée par la RLS
+| Fichier | Rôle |
+|---|---|
+| `assets/js/config.js` | URL du projet et clé **publishable** (publique par conception) |
+| `assets/js/backend.js` | connexion, file d'attente hors ligne, synchronisation, appel IA (`fetch` seul, sans dépendance) |
+| `assets/js/app.js` | écrans : connexion, ferme, saisies, paramètres |
 
-// Connexion
-const s = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
-  method: 'POST',
-  headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
-  body: JSON.stringify({ email, password })
-}).then(r => r.json());
-const auth = { apikey: SUPABASE_KEY, Authorization: `Bearer ${s.access_token}` };
+Fonctionnement :
 
-// Enregistrer une vente (upsert : renvoyable sans doublon)
-await fetch(`${SUPABASE_URL}/rest/v1/ventes`, {
-  method: 'POST',
-  headers: { ...auth, 'Content-Type': 'application/json',
-             Prefer: 'resolution=merge-duplicates,return=representation' },
-  body: JSON.stringify({ id: crypto.randomUUID(), ferme_id, produit: 'Maïs',
-                         quantite: 50, prix_unitaire: 350, date_vente: '2026-11-28' })
-});
-
-// Conseil IA (remplace l'appel direct à api.anthropic.com)
-const { answer } = await fetch(`${SUPABASE_URL}/functions/v1/ask-ai`, {
-  method: 'POST',
-  headers: { ...auth, 'Content-Type': 'application/json' },
-  body: JSON.stringify({ prompt, module: 'parcelles', context: 'Ferme Kalonji, Kwilu' })
-}).then(r => r.json());
-```
+1. Au premier lancement : écran **Connexion / Créer un compte**, puis **Ma ferme**
+   (nom, province, territoire, localité, position GPS facultative avec sa précision).
+2. Chaque saisie (vente, journal, récolte, calendrier, tâche) est d'abord gardée sur
+   le téléphone, puis envoyée au serveur dès que le réseau le permet (au retour du
+   réseau et toutes les 60 s). Un point orange signale une saisie pas encore envoyée.
+3. Une saisie refusée par le serveur n'est jamais effacée : elle apparaît dans
+   *Paramètres → Saisies refusées par le serveur*.
+4. Les saisies faites avec l'ancienne version (sans compte) sont reprises une seule
+   fois après la création de la ferme ; les anciennes données locales ne sont pas effacées.
+5. Les conseils IA passent par `ask-ai` : la clé Anthropic n'est plus jamais dans le
+   navigateur (l'ancienne clé locale est effacée au démarrage).
 
 Codes renvoyés par `ask-ai` : `200` réponse, `400` question invalide, `401` non
 connecté, `429` moins de 10 s depuis la question précédente, `502/504` service IA
 indisponible.
+
+### 7.1 Réglages Supabase Auth à faire (tableau de bord)
+
+- *Authentication → URL Configuration* → **Site URL** = adresse publique de
+  l'application (ex. `https://kisungu.github.io/pnda-cultura/`), sinon le lien de
+  confirmation envoyé par e-mail pointe vers `localhost`.
+- *Authentication → Sign In / Providers → Email* : par défaut, l'e-mail doit être
+  confirmé. Le serveur d'e-mails fourni par Supabase n'envoie qu'à l'équipe du projet,
+  et quelques messages par heure : pour de vrais utilisateurs, configurer un SMTP
+  (*Authentication → Emails → SMTP Settings*), ou désactiver la confirmation pendant
+  la phase pilote (décision à prendre).
+- Si `ALLOWED_ORIGINS` est défini, y inclure chaque adresse d'où l'application est
+  ouverte (GitHub Pages, `http://localhost:8080`). Ouvrir `index.html` par double-clic
+  (`file://`) n'est pas compatible avec cette restriction : utiliser
+  `python -m http.server 8080`.
+
+### 7.2 Tests de l'application
+
+```bash
+node --test tests/backend.test.mjs                 # 13 tests, faux serveur
+npm i playwright && npx playwright install chromium
+node tests/parcours-navigateur.mjs . /tmp/captures # 29 vérifications, Supabase simulé
+```
 
 ---
 
@@ -235,6 +257,13 @@ indisponible.
   format officiel.
 - **Connexion par téléphone (SMS)** : possible avec Supabase Auth, mais demande un
   fournisseur SMS payant (Twilio, Africa's Talking…). Pour l'instant : e-mail + mot de passe.
+- **Données de démonstration** : les écrans gardent leurs exemples fixes (Jean-Pierre,
+  Ferme Kalonji, chiffres de mai 2026…). Les saisies réelles s'affichent au-dessus.
+  Retirer ces exemples est une décision à prendre.
+- **Parcelles, élevage, pisciculture, stocks** : pas encore de formulaire de création ;
+  les lieux des formulaires restent des listes fixes (texte libre côté base).
+- **`sw.js`** : enregistré par `app.js` mais absent (mode hors ligne complet de la
+  page elle-même non encore fait ; seules les données sont gérées hors ligne).
 - **Conflits hors ligne** : la dernière écriture reçue l'emporte. Suffisant pour un
   seul utilisateur par ferme ; à revoir si plusieurs agents saisissent en même temps.
 - **Emprise RDC** de `v_controle_gps` : rectangle approximatif, sert à repérer les

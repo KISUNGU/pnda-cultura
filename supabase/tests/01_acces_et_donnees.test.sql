@@ -136,9 +136,16 @@ select lives_ok(
   'Événement de calendrier enregistré'
 );
 select lives_ok(
+  $$insert into public.taches (ferme_id, titre, priorite, echeance, heure, categorie, notes)
+    values ('10000000-0000-0000-0000-000000000001', 'Arroser parcelle A1', 'critique',
+            '2026-12-01', '08:00', 'Culture', 'Avant la chaleur')$$,
+  'Tâche enregistrée avec les champs du formulaire'
+);
+select throws_ok(
   $$insert into public.taches (ferme_id, titre, priorite)
-    values ('10000000-0000-0000-0000-000000000001', 'Arroser parcelle A1', 'urgent')$$,
-  'Tâche enregistrée'
+    values ('10000000-0000-0000-0000-000000000001', 'x', 'planifie')$$,
+  '23514', null,
+  'Priorité hors liste du formulaire refusée'
 );
 
 -- Champs d'audit protégés

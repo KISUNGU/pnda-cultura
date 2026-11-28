@@ -134,9 +134,9 @@
     <div>
       <div class="dash-greeting">
         <span class="material-symbols-rounded" style="font-size:24px">eco</span>
-        Bonjour, Jean-Pierre
+        Bonjour, <span id="home-user-name">Jean-Pierre</span>
       </div>
-      <div class="dash-date">Mardi 5 mai 2026 · Ferme Kalonji — Kasaï</div>
+      <div class="dash-date" id="home-date-ferme">Mardi 5 mai 2026 · Ferme Kalonji — Kasaï</div>
     </div>
     <div class="header-actions">
       <!-- Alerte vaccin (rouge) -->
@@ -603,7 +603,7 @@
         <div><label class="form-label" for="harvest-unit">Unité</label><select class="form-select" id="harvest-unit"><option>kg</option><option>tonnes</option><option>unités</option><option>litres</option></select></div>
       </div>
       <div class="form-row-2">
-        <div><label class="form-label" for="harvest-date">Date</label><input class="form-input" id="harvest-date" type="date" value="2026-05-05"></div>
+        <div><label class="form-label" for="harvest-date">Date</label><input class="form-input" id="harvest-date" type="date" data-aujourdhui></div>
         <div><label class="form-label" for="harvest-quality">État</label><select class="form-select" id="harvest-quality"><option>Bon état</option><option>À sécher</option><option>À vendre rapidement</option></select></div>
       </div>
       <div class="form-row">
@@ -740,7 +740,7 @@
         <input class="form-input" id="calendar-event-title" type="text" placeholder="ex: Semer les haricots C1">
       </div>
       <div class="form-row-2">
-        <div><label class="form-label" for="calendar-event-date">Date</label><input class="form-input" id="calendar-event-date" type="date" value="2026-05-12"></div>
+        <div><label class="form-label" for="calendar-event-date">Date</label><input class="form-input" id="calendar-event-date" type="date" data-aujourdhui></div>
         <div><label class="form-label" for="calendar-event-time">Heure</label><input class="form-input" id="calendar-event-time" type="time" value="08:00"></div>
       </div>
       <div class="form-row">
@@ -1138,6 +1138,7 @@
       <div class="metric-card"><div class="metric-label">Revenus mai</div><div class="metric-value text-green">209 500 FC</div><div class="metric-sub">↑ +18% vs avril</div></div>
       <div class="metric-card"><div class="metric-label">Dépenses mai</div><div class="metric-value" style="color:var(--error)">67 200 FC</div><div class="metric-sub">Intrants + main d'œuvre</div></div>
     </div>
+    <div id="sale-user-records"></div>
     <div class="card">
       <div class="card-head">Compte de résultat — Mai 2026</div>
       <div class="pl-row"><div class="pl-label">Vente Maïs (50 kg)</div><div class="pl-amount pl-pos">+17 500 FC</div></div>
@@ -1190,26 +1191,32 @@
       </div>
       <div class="form-row-2">
         <div>
-          <label class="form-label">Quantité (kg / unités)</label>
-          <input class="form-input" type="number" id="sale-qty" placeholder="ex: 100" min="0">
+          <label class="form-label" for="sale-qty">Quantité</label>
+          <input class="form-input" type="number" id="sale-qty" placeholder="ex: 100" min="0" step="0.001">
         </div>
         <div>
-          <label class="form-label">Prix unitaire (FC)</label>
-          <input class="form-input" type="number" id="sale-price" placeholder="ex: 350" min="0">
+          <label class="form-label" for="sale-price">Prix unitaire (FC)</label>
+          <input class="form-input" type="number" id="sale-price" placeholder="ex: 350" min="0" step="0.01">
         </div>
       </div>
       <div class="form-row">
-        <label class="form-label">Acheteur</label>
-        <input class="form-input" type="text" placeholder="Nom ou marché">
+        <label class="form-label" for="sale-unit">Unité</label>
+        <select class="form-select" id="sale-unit">
+          <option>kg</option><option>tonnes</option><option>unités</option><option>litres</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <label class="form-label" for="sale-buyer">Acheteur</label>
+        <input class="form-input" type="text" id="sale-buyer" maxlength="150" placeholder="Nom ou marché">
       </div>
       <div class="form-row-2">
         <div>
-          <label class="form-label">Date</label>
-          <input class="form-input" type="date" value="2026-05-05">
+          <label class="form-label" for="sale-date">Date</label>
+          <input class="form-input" type="date" id="sale-date" data-aujourdhui>
         </div>
         <div>
-          <label class="form-label">Paiement</label>
-          <select class="form-select">
+          <label class="form-label" for="sale-payment">Paiement</label>
+          <select class="form-select" id="sale-payment">
             <option>Espèces</option>
             <option>Mobile Money</option>
             <option>Virement</option>
@@ -1218,8 +1225,8 @@
         </div>
       </div>
       <div class="form-row">
-        <label class="form-label">Notes</label>
-        <textarea class="form-textarea" placeholder="Observations sur la vente..."></textarea>
+        <label class="form-label" for="sale-notes">Notes</label>
+        <textarea class="form-textarea" id="sale-notes" maxlength="2000" placeholder="Observations sur la vente..."></textarea>
       </div>
       <div class="sale-total-box">
         <span style="font-size:12px;color:var(--on-surface-var)">Montant total : </span>
@@ -1422,6 +1429,7 @@
     <div class="action-list">
       <button class="action-btn" onclick="goTo('s-newjournal')"><span class="material-symbols-rounded action-btn-icon">edit</span>Nouvelle entrée<span class="material-symbols-rounded action-btn-arrow">arrow_forward</span></button>
     </div>
+    <div id="journal-user-records"></div>
     <div class="journal-entry">
       <div class="journal-date">5 mai 2026 · 08:30</div>
       <div class="journal-title">Inspection parcelle A2 — risque drainage avant pluie</div>
@@ -1472,12 +1480,12 @@
         <input class="form-input" id="journal-title" type="text" placeholder="ex: Traitement insecticide maïs">
       </div>
       <div class="form-row-2">
-        <div><label class="form-label">Date</label><input class="form-input" type="date" value="2026-05-05"></div>
-        <div><label class="form-label">Heure</label><input class="form-input" type="time" value="08:00"></div>
+        <div><label class="form-label" for="journal-date">Date</label><input class="form-input" type="date" id="journal-date" data-aujourdhui></div>
+        <div><label class="form-label" for="journal-time">Heure</label><input class="form-input" type="time" id="journal-time" value="08:00"></div>
       </div>
       <div class="form-row">
-        <label class="form-label">Parcelle / Lieu</label>
-        <select class="form-select">
+        <label class="form-label" for="journal-location">Parcelle / Lieu</label>
+        <select class="form-select" id="journal-location">
           <option>Parcelle A1 (Maïs)</option><option>Parcelle A2 (Riz)</option>
           <option>Parcelle B1 (Manioc)</option><option>Étable bovins</option>
           <option>Enclos chèvres</option><option>Poulailler</option>
@@ -1486,8 +1494,8 @@
         </select>
       </div>
       <div class="form-row">
-        <label class="form-label">Type d'activité</label>
-        <select class="form-select">
+        <label class="form-label" for="journal-type">Type d'activité</label>
+        <select class="form-select" id="journal-type">
           <option>Observation / Inspection</option><option>Traitement phytosanitaire</option>
           <option>Fertilisation</option><option>Arrosage / Irrigation</option>
           <option>Semis / Plantation</option><option>Récolte</option>
@@ -1522,9 +1530,10 @@
   <div class="topbar">
     <button class="topbar-back" onclick="goTo('s-home')"><span class="material-symbols-rounded" style="font-size:20px">arrow_back</span></button>
     <div><div class="topbar-title">Tâches &amp; Planning</div><div class="topbar-sub">Cette semaine</div></div>
-    <span class="topbar-action"><span class="material-symbols-rounded" style="font-size:22px">add</span></span>
+    <button class="topbar-action" onclick="goTo('s-taches-new')" aria-label="Nouvelle tâche"><span class="material-symbols-rounded" style="font-size:22px">add</span></button>
   </div>
   <div class="scroll-area">
+    <div id="task-user-records"></div>
     <div class="section-label">Aujourd'hui · 5 mai</div>
     <div class="card">
       <div class="task-row">
@@ -1983,28 +1992,28 @@
         <div class="settings-item-icon"><span class="material-symbols-rounded">person</span></div>
         <div class="settings-item-body">
           <div class="settings-item-title">Mon profil</div>
-          <div class="settings-item-sub">Jean-Pierre Kalonji · Ferme Kalonji</div>
+          <div class="settings-item-sub" id="settings-profile-sub">Jean-Pierre Kalonji · Ferme Kalonji</div>
         </div>
         <span class="material-symbols-rounded" style="color:var(--on-surface-var)">chevron_right</span>
       </div>
     </div>
 
-    <!-- Clé API IA -->
-    <div class="section-label">Intelligence Artificielle</div>
+    <!-- Compte -->
+    <div class="section-label">Compte</div>
     <div class="settings-section">
-      <div class="settings-item" style="flex-direction:column;align-items:stretch;cursor:default">
-        <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px">
-          <div class="settings-item-icon"><span class="material-symbols-rounded">key</span></div>
-          <div class="settings-item-body">
-            <div class="settings-item-title">Clé API Anthropic</div>
-            <div class="settings-item-sub">Pour activer les conseils IA</div>
-          </div>
+      <div class="settings-item" style="cursor:default">
+        <div class="settings-item-icon"><span class="material-symbols-rounded">account_circle</span></div>
+        <div class="settings-item-body">
+          <div class="settings-item-title" id="account-email">Non connecté</div>
+          <div class="settings-item-sub" id="account-ferme">—</div>
         </div>
-        <input class="form-input" id="api-key-input" type="password" placeholder="sk-ant-...">
-        <button class="form-btn" style="margin-top:10px" onclick="saveApiKey()">
-          <span class="material-symbols-rounded" style="font-size:20px">save</span>
-          Enregistrer la clé
-        </button>
+      </div>
+      <div class="settings-item" onclick="logout()" role="button" tabindex="0">
+        <div class="settings-item-icon"><span class="material-symbols-rounded">logout</span></div>
+        <div class="settings-item-body">
+          <div class="settings-item-title">Se déconnecter</div>
+          <div class="settings-item-sub">Vos saisies restent enregistrées sur le serveur</div>
+        </div>
       </div>
     </div>
 
@@ -2048,19 +2057,26 @@
     <!-- Données -->
     <div class="section-label">Données</div>
     <div class="settings-section">
-      <div class="settings-item">
+      <div class="settings-item" onclick="syncNow()" role="button" tabindex="0">
         <div class="settings-item-icon"><span class="material-symbols-rounded">cloud_sync</span></div>
         <div class="settings-item-body">
           <div class="settings-item-title">Synchronisation</div>
-          <div class="settings-item-sub">Dernière sync: il y a 2h</div>
+          <div class="settings-item-sub" id="sync-status-sub">Jamais synchronisé</div>
         </div>
-        <span class="badge badge-green">OK</span>
+        <span class="badge badge-blue" id="sync-status-badge">—</span>
+      </div>
+      <div class="settings-item" id="sync-errors-item" style="display:none;cursor:default">
+        <div class="settings-item-icon" style="background:var(--error-50);color:var(--error)"><span class="material-symbols-rounded">error</span></div>
+        <div class="settings-item-body">
+          <div class="settings-item-title" style="color:var(--error)">Saisies refusées par le serveur</div>
+          <div class="settings-item-sub" id="sync-errors-sub">—</div>
+        </div>
       </div>
       <div class="settings-item" onclick="exportData()">
         <div class="settings-item-icon"><span class="material-symbols-rounded">download</span></div>
         <div class="settings-item-body">
           <div class="settings-item-title">Exporter mes données</div>
-          <div class="settings-item-sub">JSON · Toutes les entrées</div>
+          <div class="settings-item-sub">JSON · Toutes les saisies de la ferme</div>
         </div>
         <span class="material-symbols-rounded" style="color:var(--on-surface-var)">chevron_right</span>
       </div>
@@ -2068,7 +2084,7 @@
         <div class="settings-item-icon" style="background:var(--error-50);color:var(--error)"><span class="material-symbols-rounded">delete</span></div>
         <div class="settings-item-body">
           <div class="settings-item-title" style="color:var(--error)">Effacer les données locales</div>
-          <div class="settings-item-sub">Action irréversible</div>
+          <div class="settings-item-sub">Les saisies déjà synchronisées restent sur le serveur</div>
         </div>
       </div>
     </div>
@@ -2252,21 +2268,21 @@
         <input class="form-input" type="text" id="task-title" placeholder="ex: Arroser parcelle A1">
       </div>
       <div class="form-row-2">
-        <div><label class="form-label">Date</label><input class="form-input" type="date" value="2026-05-05"></div>
-        <div><label class="form-label">Heure</label><input class="form-input" type="time" value="08:00"></div>
+        <div><label class="form-label" for="task-date">Date</label><input class="form-input" type="date" id="task-date" data-aujourdhui></div>
+        <div><label class="form-label" for="task-time">Heure</label><input class="form-input" type="time" id="task-time" value="08:00"></div>
       </div>
       <div class="form-row">
-        <label class="form-label">Priorité</label>
-        <select class="form-select">
-          <option>Normale</option>
-          <option>Important</option>
-          <option>Urgent</option>
-          <option>Critique</option>
+        <label class="form-label" for="task-priority">Priorité</label>
+        <select class="form-select" id="task-priority">
+          <option value="normale">Normale</option>
+          <option value="important">Important</option>
+          <option value="urgent">Urgent</option>
+          <option value="critique">Critique</option>
         </select>
       </div>
       <div class="form-row">
-        <label class="form-label">Catégorie</label>
-        <select class="form-select">
+        <label class="form-label" for="task-category">Catégorie</label>
+        <select class="form-select" id="task-category">
           <option>Culture</option>
           <option>Élevage</option>
           <option>Pisciculture</option>
@@ -2275,8 +2291,8 @@
         </select>
       </div>
       <div class="form-row">
-        <label class="form-label">Notes</label>
-        <textarea class="form-textarea" placeholder="Détails complémentaires..."></textarea>
+        <label class="form-label" for="task-notes">Notes</label>
+        <textarea class="form-textarea" id="task-notes" maxlength="2000" placeholder="Détails complémentaires..."></textarea>
       </div>
       <button class="form-btn" onclick="saveTask()">
         <span class="material-symbols-rounded" style="font-size:20px">save</span>
@@ -2287,8 +2303,114 @@
   </div>
 </section>
 
+
+<!-- ══════════════════════════════════════
+     CONNEXION / INSCRIPTION
+══════════════════════════════════════ -->
+<section class="screen" id="s-auth">
+  <div class="dash-header auth-hero">
+    <div class="dash-greeting">
+      <span class="material-symbols-rounded" style="font-size:26px">eco</span>
+      PNDA-Cultura
+    </div>
+    <div class="dash-date">Connectez-vous pour enregistrer et retrouver vos données sur tous vos appareils.</div>
+  </div>
+  <div class="scroll-area">
+    <div class="tabs" role="tablist">
+      <button class="tab active" role="tab" onclick="switchTab(this,'connexion')">Se connecter</button>
+      <button class="tab" role="tab" onclick="switchTab(this,'inscription')">Créer un compte</button>
+    </div>
+
+    <form class="form-area" data-tab="connexion" onsubmit="event.preventDefault();submitLogin()" novalidate>
+      <div class="form-row">
+        <label class="form-label" for="login-email">Adresse e-mail</label>
+        <input class="form-input" id="login-email" type="email" autocomplete="email" inputmode="email" required>
+      </div>
+      <div class="form-row">
+        <label class="form-label" for="login-password">Mot de passe</label>
+        <input class="form-input" id="login-password" type="password" autocomplete="current-password" required>
+      </div>
+      <p class="form-message" id="login-message" role="alert"></p>
+      <button class="form-btn" type="submit" id="login-submit">
+        <span class="material-symbols-rounded" style="font-size:20px">login</span>
+        Se connecter
+      </button>
+    </form>
+
+    <form class="form-area" data-tab="inscription" style="display:none" onsubmit="event.preventDefault();submitSignup()" novalidate>
+      <div class="form-row">
+        <label class="form-label" for="signup-name">Nom complet</label>
+        <input class="form-input" id="signup-name" type="text" autocomplete="name" maxlength="150" required>
+      </div>
+      <div class="form-row">
+        <label class="form-label" for="signup-email">Adresse e-mail</label>
+        <input class="form-input" id="signup-email" type="email" autocomplete="email" inputmode="email" required>
+      </div>
+      <div class="form-row">
+        <label class="form-label" for="signup-password">Mot de passe (8 caractères minimum)</label>
+        <input class="form-input" id="signup-password" type="password" autocomplete="new-password" minlength="8" required>
+      </div>
+      <p class="form-message" id="signup-message" role="alert"></p>
+      <button class="form-btn" type="submit" id="signup-submit">
+        <span class="material-symbols-rounded" style="font-size:20px">person_add</span>
+        Créer mon compte
+      </button>
+    </form>
+  </div>
+</section>
+
+
+<!-- ══════════════════════════════════════
+     CRÉATION DE LA FERME
+══════════════════════════════════════ -->
+<section class="screen" id="s-ferme-new">
+  <div class="topbar">
+    <div><div class="topbar-title">Ma ferme</div><div class="topbar-sub">Première configuration</div></div>
+  </div>
+  <div class="scroll-area">
+    <form class="form-area" onsubmit="event.preventDefault();submitFerme()" novalidate>
+      <div class="form-row">
+        <label class="form-label" for="ferme-nom">Nom de la ferme</label>
+        <input class="form-input" id="ferme-nom" type="text" maxlength="150" placeholder="ex: Ferme Kalonji" required>
+      </div>
+      <div class="form-row-2">
+        <div>
+          <label class="form-label" for="ferme-province">Province</label>
+          <input class="form-input" id="ferme-province" type="text" maxlength="80" list="ferme-provinces">
+          <datalist id="ferme-provinces">
+            <option value="Kwilu"></option><option value="Kasaï"></option><option value="Kasaï Central"></option>
+          </datalist>
+        </div>
+        <div>
+          <label class="form-label" for="ferme-territoire">Territoire</label>
+          <input class="form-input" id="ferme-territoire" type="text" maxlength="80">
+        </div>
+      </div>
+      <div class="form-row">
+        <label class="form-label" for="ferme-localite">Localité / village</label>
+        <input class="form-input" id="ferme-localite" type="text" maxlength="120">
+      </div>
+      <div class="form-row">
+        <span class="form-label">Position GPS (optionnel)</span>
+        <button class="form-btn secondary" type="button" onclick="captureFermeGPS()" id="ferme-gps-btn">
+          <span class="material-symbols-rounded" style="font-size:20px">my_location</span>
+          Utiliser ma position actuelle
+        </button>
+        <p class="form-hint" id="ferme-gps-info">Placez-vous sur la ferme, en plein air, pour une meilleure précision.</p>
+      </div>
+      <p class="form-message" id="ferme-message" role="alert"></p>
+      <button class="form-btn" type="submit">
+        <span class="material-symbols-rounded" style="font-size:20px">save</span>
+        Enregistrer ma ferme
+      </button>
+    </form>
+  </div>
+</section>
+
 </div><!-- .app-shell -->
 
+<script src="assets/js/config.js"></script>
+<script src="assets/js/backend.js"></script>
 <script src="assets/js/app.js"></script>
 </body>
 </html>

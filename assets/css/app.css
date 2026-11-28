@@ -1014,3 +1014,33 @@ body {
 }
 .profile-stat-val { font-size: 18px; font-weight: 700; }
 .profile-stat-lbl { font-size: 10.5px; opacity: 0.8; margin-top: 2px; }
+/* ──────────────────────────────────────────
+   Connexion, création de ferme, synchronisation
+────────────────────────────────────────── */
+.auth-hero { padding-bottom: 22px; }
+.auth-hero .dash-date { margin-top: 6px; line-height: 1.5; max-width: 34ch; }
+
+.form-hint {
+  font-size: 11.5px; color: var(--on-surface-var);
+  margin-top: 6px; line-height: 1.45;
+}
+.form-message {
+  font-size: 12.5px; line-height: 1.45;
+  margin: 0 0 12px; color: var(--error);
+}
+.form-message:empty { display: none; }
+.form-message.ok { color: var(--primary-dark); }
+
+.form-btn:disabled { opacity: 0.6; cursor: progress; }
+
+.settings-item[role="button"]:focus-visible,
+.task-row:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+
+.sync-dot {
+  display: inline-block; width: 7px; height: 7px; border-radius: 50%;
+  background: var(--tertiary); margin-left: 6px; vertical-align: middle;
+}
+.saisie-erreur { color: var(--error); font-size: 11.5px; margin-top: 4px; }
