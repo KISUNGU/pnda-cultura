@@ -1,0 +1,579 @@
+/* ============================================
+   PNDA-Cultura — Thème « Nature »
+   --------------------------------------------
+   Inspiré des maquettes VentPro (verre dépoli, vert profond, pastilles
+   d'icônes, onglets en pilules, profil sombre) et AgriGrow (en-tête
+   « Bonjour » + avatar, grande carte météo verte, listes de prix).
+
+   Chargé APRÈS app.css : il redéfinit les variables et l'apparence des
+   composants existants, sans changer leur structure. Pour revenir à
+   l'ancien thème, retirer la ligne <link> de ce fichier dans index.html.
+
+   Performance (téléphones d'entrée de gamme, réseau limité) :
+   - aucune photo ajoutée (seule la photo déjà utilisée sert à l'écran
+     de connexion) ; décor en dégradés et SVG intégrés ;
+   - le flou d'arrière-plan (backdrop-filter) est réservé aux barres
+     fixes et aux panneaux ; les cartes sont translucides sans flou.
+   ============================================ */
+
+:root {
+  /* Verts */
+  --vert-950: #0E2A17;
+  --vert-900: #14361F;
+  --vert-800: #1B4D2A;
+  --vert-700: #23683A;
+  --vert-600: #2E7D32;
+  --vert-500: #43A047;
+  --vert-300: #8BC98F;
+  --vert-200: #C5E4C3;
+  --vert-100: #E2F1E1;
+  --vert-50:  #F1F8F0;
+
+  /* Variables de l'ancien thème, redéfinies */
+  --primary:        var(--vert-600);
+  --primary-dark:   var(--vert-800);
+  --primary-light:  var(--vert-500);
+  --primary-50:     var(--vert-50);
+  --primary-100:    var(--vert-100);
+  --primary-200:    var(--vert-200);
+  --primary-container: var(--vert-100);
+  --surface:          #FFFFFF;
+  --surface-container: #F3F8F2;
+  --surface-variant:  #E6EFE5;
+  --on-surface:       #15241A;
+  --on-surface-var:   #4A5D4F;
+  --outline-variant:  #DCE8DA;
+
+  --radius-sm: 10px;
+  --radius-md: 18px;
+  --radius-lg: 22px;
+  --radius-xl: 28px;
+
+  /* Verre */
+  --verre:        rgb(255 255 255 / 0.82);
+  --verre-fort:   rgb(255 255 255 / 0.92);
+  --verre-bord:   rgb(255 255 255 / 0.85);
+  --verre-sombre: rgb(255 255 255 / 0.08);
+
+  /* Ombres douces superposées */
+  --elev-1: 0 1px 2px rgb(20 54 31 / 0.05), 0 4px 14px rgb(20 54 31 / 0.06);
+  --elev-2: 0 2px 4px rgb(20 54 31 / 0.06), 0 10px 24px rgb(20 54 31 / 0.08);
+  --elev-3: 0 4px 8px rgb(20 54 31 / 0.08), 0 18px 40px rgb(20 54 31 / 0.12);
+
+  /* Feuille (décor) en SVG intégré — aucun téléchargement */
+  --feuille: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Cpath d='M108 8C60 10 20 34 14 82c-1 9 1 18 4 26 6-22 22-44 50-62-24 22-38 42-44 64 34 6 70-12 82-48 6-18 4-38 2-54z' fill='%232E7D32'/%3E%3C/svg%3E");
+}
+
+/* ── Fond général ─────────────────────────────────────────────────── */
+body {
+  background:
+    radial-gradient(60rem 40rem at 110% -10%, #CFE8CC 0%, transparent 60%),
+    radial-gradient(50rem 40rem at -20% 110%, #D9EED6 0%, transparent 60%),
+    #E9F3E7;
+}
+.app-shell {
+  /* clip (et non hidden) : empêche aussi le défilement horizontal
+     provoqué par le focus d'un champ quand un décor déborde. */
+  overflow: hidden;
+  overflow: clip;
+  background:
+    radial-gradient(28rem 20rem at 100% 0%, rgb(139 201 143 / 0.28) 0%, transparent 70%),
+    radial-gradient(24rem 22rem at 0% 100%, rgb(197 228 195 / 0.45) 0%, transparent 70%),
+    linear-gradient(180deg, #F4FAF3 0%, #EEF6EC 100%);
+  box-shadow: 0 0 0 1px rgb(46 125 50 / 0.10), var(--elev-3);
+}
+/* Feuilles décoratives dans les angles */
+.app-shell::before,
+.app-shell::after {
+  content: '';
+  position: absolute;
+  width: 150px; height: 150px;
+  background: var(--feuille) no-repeat center / contain;
+  opacity: 0.07;
+  pointer-events: none;
+  z-index: 0;
+}
+.app-shell::before { top: -24px; right: -30px; rotate: 12deg; }
+.app-shell::after  { bottom: 70px; left: -46px; rotate: 200deg; }
+.screen { position: relative; z-index: 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  .screen { animation: none; }
+}
+
+/* ── Barre de titre (écrans internes, style clair) ────────────────── */
+.topbar {
+  background: transparent;
+  color: var(--vert-900);
+  box-shadow: none;
+  padding: 18px 18px 10px;
+}
+.topbar-title { font-size: 21px; font-weight: 700; letter-spacing: -0.025em; }
+.topbar-sub   { font-size: 12px; color: var(--on-surface-var); opacity: 1; }
+.topbar-back,
+.topbar-action {
+  width: 42px; height: 42px;
+  border-radius: 50%;
+  background: var(--verre-fort);
+  border: 1px solid var(--verre-bord);
+  color: var(--vert-800);
+  box-shadow: var(--elev-1);
+  transition: box-shadow 150ms ease-out, scale 150ms ease-out;
+}
+.topbar-action { background: var(--vert-700); color: white; border-color: transparent; }
+.topbar-back:hover, .topbar-action:hover { box-shadow: var(--elev-2); }
+.topbar-back:hover { background: white; }
+.topbar-action:hover { background: var(--vert-800); }
+.topbar-back:active, .topbar-action:active { scale: 0.94; }
+
+/* ── En-tête de l'accueil (style AgriGrow, clair) ─────────────────── */
+.dash-header {
+  background: transparent;
+  color: var(--vert-900);
+  box-shadow: none;
+  border-radius: 0;
+  padding: 20px 18px 6px;
+  overflow: visible;
+}
+.dash-header::before,
+.dash-header > img { display: none; }
+.dash-greeting { font-size: 24px; font-weight: 700; letter-spacing: -0.03em; }
+.dash-greeting .material-symbols-rounded { color: var(--vert-600); }
+.dash-date { color: var(--on-surface-var); opacity: 1; }
+
+.header-actions { gap: 10px; align-items: center; }
+.notif-btn,
+.avatar-btn {
+  width: 44px; height: 44px;
+  border-radius: 50%;
+  background: var(--verre-fort);
+  border: 1px solid var(--verre-bord);
+  box-shadow: var(--elev-1);
+  transition: box-shadow 150ms ease-out, scale 150ms ease-out;
+}
+.notif-btn .material-symbols-rounded { color: var(--vert-800) !important; }
+.notif-btn:hover, .avatar-btn:hover { background: white; box-shadow: var(--elev-2); }
+.notif-btn:active, .avatar-btn:active { scale: 0.94; }
+.notif-badge { border-color: white; }
+.avatar-btn {
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; padding: 0;
+  background: linear-gradient(135deg, var(--vert-500), var(--vert-800));
+  color: white; font: 700 15px var(--font);
+  border: 2px solid white;
+}
+
+.stat-row { margin-top: 16px; }
+.stat-pill {
+  background: var(--verre);
+  border: 1px solid var(--verre-bord);
+  border-radius: var(--radius-md);
+  box-shadow: var(--elev-1);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  color: var(--vert-900);
+  padding: 12px 8px;
+}
+.stat-val { color: var(--vert-700); font-weight: 700; font-size: 17px; }
+.stat-lbl { color: var(--on-surface-var); opacity: 1; }
+
+/* Grande carte météo (AgriGrow) */
+.hero-meteo {
+  margin: 4px 14px 14px;
+  padding: 18px 18px 16px;
+  border-radius: var(--radius-lg);
+  color: white;
+  background:
+    radial-gradient(14rem 10rem at 100% 0%, rgb(255 255 255 / 0.18) 0%, transparent 70%),
+    linear-gradient(135deg, var(--vert-500) 0%, var(--vert-700) 55%, var(--vert-900) 100%);
+  box-shadow: var(--elev-2), inset 0 1px 0 rgb(255 255 255 / 0.25);
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 12px;
+  transition: box-shadow 150ms ease-out, scale 150ms ease-out;
+}
+.hero-meteo::after {
+  content: '';
+  position: absolute; right: -20px; bottom: -28px;
+  width: 120px; height: 120px;
+  background: var(--feuille) no-repeat center / contain;
+  filter: brightness(3);
+  opacity: 0.12;
+  pointer-events: none;
+}
+.hero-meteo:hover { box-shadow: var(--elev-3); }
+.hero-meteo:active { scale: 0.985; }
+.hero-meteo-temp { font-size: 40px; font-weight: 700; letter-spacing: -0.04em; line-height: 1.05; }
+.hero-meteo-icone { font-size: 52px; grid-row: span 2; align-self: center; }
+.hero-meteo-texte { font-size: 14px; font-weight: 600; }
+.hero-meteo-lieu { font-size: 12px; opacity: 0.85; display: flex; align-items: center; gap: 4px; margin-top: 4px; }
+.hero-meteo-conseil {
+  grid-column: 1 / -1;
+  margin-top: 12px; padding: 10px 12px;
+  border-radius: 14px;
+  background: rgb(255 255 255 / 0.16);
+  border: 1px solid rgb(255 255 255 / 0.22);
+  font-size: 12.5px; line-height: 1.45;
+  display: flex; gap: 8px; align-items: flex-start;
+}
+
+/* ── Cartes et listes ─────────────────────────────────────────────── */
+.card,
+.metric-card,
+.journal-entry,
+.settings-section,
+.loan-result,
+.calendar-card,
+.empty-state {
+  background: var(--verre);
+  border: 1px solid var(--verre-bord);
+  border-radius: var(--radius-md);
+  box-shadow: var(--elev-1);
+}
+.card-head {
+  background: transparent;
+  border-bottom: 1px solid var(--outline-variant);
+  font-size: 14px; color: var(--vert-900);
+}
+.row { padding: 12px 14px; border-bottom-color: var(--outline-variant); }
+
+/* Icônes dans des pastilles rondes (VentPro) */
+.row-icon,
+.settings-item-icon,
+.alert-row-icon {
+  width: 42px; height: 42px; min-width: 42px;
+  border-radius: 50%;
+  background: var(--vert-100);
+  color: var(--vert-700);
+  font-size: 22px;
+  display: flex; align-items: center; justify-content: center;
+}
+.row-title { font-weight: 600; color: var(--vert-900); }
+.row-value { color: var(--vert-700); font-weight: 700; }
+
+.metric-label { color: var(--on-surface-var); }
+.metric-value { color: var(--vert-900); }
+
+.section-label {
+  color: var(--vert-800);
+  font-size: 12px; font-weight: 700;
+  letter-spacing: 0.06em;
+  padding-top: 8px;
+}
+
+/* Badges en pilules */
+.badge {
+  border-radius: 100px;
+  padding: 3px 10px;
+  font-weight: 600;
+  border-width: 0;
+}
+.badge-green { background: var(--vert-100); color: var(--vert-800); }
+
+/* Bandeaux d'alerte */
+.alert-banner {
+  border-radius: var(--radius-md);
+  box-shadow: var(--elev-1);
+  border-width: 0;
+  border-left-width: 4px;
+}
+
+/* ── Modules : tuiles d'actions rapides ───────────────────────────── */
+.module-grid { gap: 12px; }
+.module-card,
+.module-card[class*="color-"] {
+  background: var(--verre);
+  border: 1px solid var(--verre-bord);
+  border-radius: var(--radius-md);
+  box-shadow: var(--elev-1);
+  padding: 14px 6px 12px;
+  gap: 8px;
+}
+.module-card::before { display: none; }
+.module-card:hover { transform: none; box-shadow: var(--elev-2); }
+.module-card:active { transform: none; scale: 0.96; }
+.module-card-icon {
+  width: 50px; height: 50px;
+  border-radius: 50%;
+  background: var(--vert-100);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 26px;
+}
+.module-card:hover .module-card-icon { transform: none; }
+/* Chaque module garde sa couleur d'icône, sur une pastille teintée */
+.module-card.color-amber  .module-card-icon { background: #FFF1D6; }
+.module-card.color-sky    .module-card-icon { background: #E3EFFC; }
+.module-card.color-clay   .module-card-icon { background: #FBE9DC; }
+.module-card.color-gold   .module-card-icon { background: #FFF6CF; }
+.module-card.color-aqua   .module-card-icon { background: #DDF3F2; }
+.module-card.color-lilac  .module-card-icon { background: #EEE7FD; }
+.module-card.color-rose   .module-card-icon { background: #FCE6EC; }
+.module-card.color-soil   .module-card-icon { background: #F1E7DA; }
+.module-card.color-indigo .module-card-icon { background: #E6E8FA; }
+.module-card.color-teal   .module-card-icon { background: #DDF3F2; }
+.module-card-name { color: var(--vert-900); font-size: 11.5px; }
+
+/* ── Boutons ──────────────────────────────────────────────────────── */
+.action-btn {
+  background: var(--verre);
+  border: 1px solid var(--verre-bord);
+  border-radius: var(--radius-md);
+  box-shadow: var(--elev-1);
+  padding: 12px 14px;
+  font-weight: 600;
+  color: var(--vert-900);
+  transition: box-shadow 150ms ease-out, scale 150ms ease-out;
+}
+.action-btn:hover { box-shadow: var(--elev-2); background: white; }
+.action-btn:active { scale: 0.98; }
+.action-btn-icon {
+  width: 40px; height: 40px; min-width: 40px;
+  border-radius: 50%;
+  background: var(--vert-100);
+  color: var(--vert-700);
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 22px;
+}
+.action-btn-arrow { color: var(--vert-700); }
+
+.form-btn {
+  border-radius: 100px;
+  min-height: 52px;
+  background: linear-gradient(135deg, var(--vert-500) 0%, var(--vert-700) 100%);
+  box-shadow: 0 6px 16px rgb(46 125 50 / 0.28);
+  font-weight: 700;
+  transition: box-shadow 150ms ease-out, scale 150ms ease-out;
+}
+.form-btn:hover { background: linear-gradient(135deg, var(--vert-600) 0%, var(--vert-800) 100%); box-shadow: 0 8px 22px rgb(46 125 50 / 0.34); }
+.form-btn:active { scale: 0.98; }
+.form-btn.secondary {
+  background: var(--verre-fort);
+  color: var(--vert-800);
+  border: 1px solid var(--vert-200);
+  box-shadow: var(--elev-1);
+}
+.form-btn.secondary:hover { background: white; }
+
+/* Champs */
+.form-label { color: var(--vert-900); font-weight: 600; }
+.form-input,
+.form-select,
+.form-textarea {
+  background: var(--verre-fort);
+  border: 1px solid var(--vert-200);
+  border-radius: 14px;
+  min-height: 48px;
+}
+.form-input:focus,
+.form-select:focus,
+.form-textarea:focus {
+  border-color: var(--vert-600);
+  box-shadow: 0 0 0 3px rgb(67 160 71 / 0.18);
+}
+
+/* Onglets en pilules (VentPro) */
+.tabs { gap: 8px; padding: 6px 14px 12px; border-bottom: none; }
+.tab {
+  border-radius: 100px;
+  background: var(--verre);
+  border: 1px solid var(--verre-bord);
+  box-shadow: var(--elev-1);
+  color: var(--vert-800);
+  font-weight: 600;
+  padding: 9px 18px;
+}
+.tab.active { background: var(--vert-800); color: white; border-color: var(--vert-800); }
+
+/* Focus clavier visible partout */
+:where(a, button, input, select, textarea, [tabindex], [role="button"]):focus-visible {
+  outline: 2px solid var(--vert-800);
+  outline-offset: 3px;
+}
+
+/* ── Barre de navigation flottante ────────────────────────────────── */
+.bottom-nav {
+  margin: 0 10px 10px;
+  border-radius: 24px;
+  border: 1px solid var(--verre-bord);
+  background: var(--verre-fort);
+  box-shadow: var(--elev-3);
+  padding: 8px 4px 8px;
+  bottom: 10px;
+}
+.nav-icon {
+  color: var(--on-surface-var);
+  width: 52px; height: 30px;
+  border-radius: 100px;
+  display: flex; align-items: center; justify-content: center;
+  transition: background 150ms ease-out, color 150ms ease-out;
+}
+.nav-btn.active .nav-icon { background: var(--vert-100); color: var(--vert-800); }
+.nav-btn.active .nav-label { color: var(--vert-800); }
+
+/* ── Météo 7 jours ────────────────────────────────────────────────── */
+.weather-grid { gap: 8px; }
+.weather-day {
+  background: var(--verre);
+  border: 1px solid var(--verre-bord);
+  border-radius: 18px;
+  box-shadow: var(--elev-1);
+  padding: 10px 4px;
+}
+.weather-day.today {
+  background: linear-gradient(160deg, var(--vert-500), var(--vert-800));
+  border-color: transparent;
+  color: white;
+}
+.weather-day.today .weather-day-name,
+.weather-day.today .weather-day-icon,
+.weather-day.today .weather-day-rain,
+.weather-day.today .weather-day-temp span { color: white !important; }
+
+/* Graphique */
+.chart-wrap {
+  margin: 0 14px 12px; padding: 14px;
+  background: var(--verre); border: 1px solid var(--verre-bord);
+  border-radius: var(--radius-md); box-shadow: var(--elev-1);
+}
+.chart-bar { border-radius: 8px 8px 4px 4px; background: var(--vert-200); }
+.chart-bar.highlight { background: linear-gradient(180deg, var(--vert-500), var(--vert-700)); }
+
+/* États vides */
+.empty-state { border-style: solid; }
+.empty-state-icon {
+  width: 64px; height: 64px;
+  border-radius: 50%;
+  background: var(--vert-100);
+  color: var(--vert-700);
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 32px; opacity: 1;
+}
+
+/* Tâches */
+.task-check { border-radius: 8px; border-color: var(--vert-300); }
+.task-check.done { background: var(--vert-600); border-color: var(--vert-600); }
+
+/* ── Panneau IA et popover : vrai verre dépoli ────────────────────── */
+.ai-inner,
+.alerts-popover {
+  background: var(--verre-fort);
+  border: 1px solid var(--verre-bord);
+  border-radius: 26px 26px 0 0;
+}
+.alerts-popover { border-radius: 20px; }
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .bottom-nav,
+  .ai-inner,
+  .alerts-popover {
+    background: rgb(255 255 255 / 0.72);
+    -webkit-backdrop-filter: blur(16px) saturate(1.4);
+    backdrop-filter: blur(16px) saturate(1.4);
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root { --verre: #FFFFFF; --verre-fort: #FFFFFF; }
+  .bottom-nav, .ai-inner, .alerts-popover {
+    background: #FFFFFF;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* ── Écran de connexion (VentPro : grande photo) ──────────────────── */
+#s-auth .auth-hero {
+  min-height: 330px;
+  padding: 28px 22px 70px;
+  border-radius: 0 0 32px 32px;
+  color: white;
+  display: flex; flex-direction: column; justify-content: flex-end;
+  background:
+    linear-gradient(180deg, rgb(14 42 23 / 0.15) 0%, rgb(14 42 23 / 0.55) 45%, rgb(14 42 23 / 0.92) 100%),
+    url("https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=460&h=360&fit=crop&crop=center&auto=format&q=65") center 55% / cover,
+    var(--vert-800);
+  box-shadow: var(--elev-3);
+}
+#s-auth .auth-hero .dash-greeting { color: white; font-size: 18px; }
+#s-auth .auth-hero .dash-greeting .material-symbols-rounded { color: var(--vert-300); }
+.auth-titre {
+  font-size: 30px; font-weight: 800; line-height: 1.12;
+  letter-spacing: -0.03em; margin-top: 14px;
+}
+#s-auth .auth-hero .dash-date { color: rgb(255 255 255 / 0.86); margin-top: 8px; }
+.auth-atouts {
+  display: flex; gap: 10px; margin-top: 18px;
+}
+.auth-atout {
+  flex: 1; text-align: center;
+  font-size: 11px; font-weight: 600; line-height: 1.3;
+  padding: 10px 4px;
+  border-radius: 16px;
+  background: rgb(255 255 255 / 0.12);
+  border: 1px solid rgb(255 255 255 / 0.18);
+}
+.auth-atout .material-symbols-rounded { display: block; font-size: 22px; margin: 0 auto 4px; color: var(--vert-300); }
+#s-auth .scroll-area {
+  margin: -46px 14px 0;
+  padding: 16px 0 32px;
+  background: var(--verre-fort);
+  border: 1px solid var(--verre-bord);
+  border-radius: 26px;
+  box-shadow: var(--elev-3);
+  flex: 0 0 auto;
+  position: relative; z-index: 2;
+}
+#s-auth .tabs { justify-content: center; }
+
+/* ── Profil : écran sombre (VentPro) ──────────────────────────────── */
+#s-profil {
+  background:
+    radial-gradient(26rem 18rem at 100% 0%, rgb(67 160 71 / 0.35) 0%, transparent 70%),
+    linear-gradient(180deg, var(--vert-800) 0%, var(--vert-950) 100%);
+  color: white;
+}
+#s-profil .topbar { color: white; }
+#s-profil .topbar-back { background: var(--verre-sombre); border-color: rgb(255 255 255 / 0.16); color: white; box-shadow: none; }
+#s-profil .profile-header { background: transparent; box-shadow: none; color: white; }
+#s-profil .profile-avatar {
+  background: linear-gradient(135deg, var(--vert-500), var(--vert-700));
+  border: 3px solid rgb(255 255 255 / 0.85);
+  box-shadow: 0 0 0 6px rgb(255 255 255 / 0.08);
+}
+#s-profil .profile-stats > div {
+  background: var(--verre-sombre);
+  border: 1px solid rgb(255 255 255 / 0.12);
+  border-radius: 16px;
+  padding: 10px 6px;
+}
+#s-profil .section-label { color: var(--vert-300); }
+#s-profil .settings-section { background: transparent; border: none; box-shadow: none; display: grid; gap: 10px; }
+#s-profil .settings-item {
+  background: var(--verre-sombre);
+  border: 1px solid rgb(255 255 255 / 0.12);
+  border-radius: 18px;
+  color: white;
+}
+#s-profil .settings-item:hover { background: rgb(255 255 255 / 0.12); }
+#s-profil .settings-item-icon { background: rgb(255 255 255 / 0.10); color: var(--vert-200); }
+#s-profil .settings-item-sub,
+#s-profil .form-hint { color: rgb(255 255 255 / 0.72); }
+.profil-deconnexion {
+  margin: 4px 14px 24px;
+  width: calc(100% - 28px);
+  min-height: 50px;
+  border-radius: 100px;
+  border: 1.5px solid rgb(255 255 255 / 0.55);
+  background: transparent;
+  color: white;
+  font: 600 14px var(--font);
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  cursor: pointer;
+  transition: background 150ms ease-out, scale 150ms ease-out;
+}
+.profil-deconnexion:hover { background: rgb(255 255 255 / 0.08); }
+.profil-deconnexion:active { scale: 0.98; }
+
+/* Montants : jamais coupés sur deux lignes */
+.pl-amount, .row-value { white-space: nowrap; }

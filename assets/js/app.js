@@ -567,6 +567,11 @@ function renderHeader() {
   if (!window.PNDABackend) return;
   const p = PNDABackend.profil();
   const f = PNDABackend.ferme();
+  const avatar = document.getElementById('home-avatar');
+  if (avatar) {
+    const base = (p && p.nom_complet) || (PNDABackend.session()?.user.email) || '';
+    avatar.textContent = base.split(/[\s@.]+/).filter(Boolean).slice(0, 2).map(m => m[0].toUpperCase()).join('') || '—';
+  }
   const nom = document.getElementById('home-user-name');
   if (nom) nom.textContent = p && p.nom_complet ? `, ${p.nom_complet.split(/\s+/)[0]}` : '';
   const ligne = document.getElementById('home-date-ferme');
@@ -929,7 +934,7 @@ const MOIS_COURTS = ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Juin', 'Juil', 'Août'
 const ROLES = { producteur: 'Producteur', agent: 'Agent de terrain', superviseur: 'Superviseur', admin: 'Administrateur' };
 
 /* Dernières données externes chargées (météo, taux de change). */
-let meteoCourante = null;
+let meteoCourante;            // undefined = pas encore chargée ; null = ferme sans position
 let changeCourant = null;
 
 /** Montant d'une vente : celui calculé par la base, sinon quantité × prix. */
@@ -1078,6 +1083,38 @@ function renderHome() {
   });
 
   renderGraphiqueVentes();
+  renderHeroMeteo();
+}
+
+/** Grande carte météo de l'accueil (conditions actuelles + conseil). */
+function renderHeroMeteo() {
+  const el = document.getElementById('home-hero-meteo');
+  if (!el) return;
+  const a = meteoCourante && meteoCourante.analyse;
+  if (!a || !a.actuel) {
+    el.innerHTML = meteoCourante === null
+      ? `<div class="hero-meteo" role="button" tabindex="0" onclick="goTo('s-meteo')">
+          <div><div class="hero-meteo-texte">Météo de votre ferme</div>
+          <div class="hero-meteo-lieu">Enregistrez la position de la ferme pour l'activer</div></div>
+          <span class="material-symbols-rounded hero-meteo-icone">location_on</span></div>`
+      : '';
+    return;
+  }
+  const d = PNDAExterne.decrireCode(a.actuel.code);
+  const alerte = a.alertes[0];
+  const conseil = alerte
+    ? alerte.texte + (alerte.date ? ` — ${dateCourte(alerte.date)}` : '')
+    : a.bilan7j != null
+      ? (a.bilan7j < 0 ? `Déficit hydrique sur 7 jours (${a.bilan7j} mm) : envisager l'irrigation.` : `Pluie suffisante sur 7 jours (+${a.bilan7j} mm).`)
+      : '';
+  const lieu = meteoCourante.lieu.source === 'gps' ? 'Position de la ferme' : meteoCourante.lieu.libelle;
+  el.innerHTML = `<div class="hero-meteo" role="button" tabindex="0" onclick="goTo('s-meteo')" aria-label="Voir la météo détaillée">
+      <div class="hero-meteo-temp">${Math.round(a.actuel.temperature)}°C</div>
+      <span class="material-symbols-rounded hero-meteo-icone">${d.icone}</span>
+      <div><div class="hero-meteo-texte">${escapeHTML(d.texte)} · humidité ${Math.round(a.actuel.humidite)} %</div>
+      <div class="hero-meteo-lieu"><span class="material-symbols-rounded" style="font-size:15px">location_on</span>${escapeHTML(lieu)}${meteoCourante.perime ? ' · hors ligne' : ''}</div></div>
+      ${conseil ? `<div class="hero-meteo-conseil"><span class="material-symbols-rounded" style="font-size:18px">tips_and_updates</span><span>${escapeHTML(conseil)}</span></div>` : ''}
+    </div>`;
 }
 
 /** Ventes des 6 derniers mois (FC), calculées à partir des saisies. */
@@ -1221,6 +1258,10 @@ function renderMeteo() {
   const m = meteoCourante;
 
   if (!PNDABackend.ferme()) { el.innerHTML = ''; return; }
+  if (m === undefined) {
+    el.innerHTML = '<div class="ai-loading" style="padding:20px 14px">Chargement de la météo…</div>';
+    return;
+  }
   if (m === null) {
     el.innerHTML = `<div class="empty-state"><span class="material-symbols-rounded empty-state-icon">location_off</span>
       <div class="empty-state-title">Position de la ferme inconnue</div>

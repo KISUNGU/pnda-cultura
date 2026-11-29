@@ -11,6 +11,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
   <link rel="stylesheet" href="assets/css/app.css" />
+  <link rel="stylesheet" href="assets/css/theme-nature.css" />
   <style>
     /* Styles inline spécifiques à index.html */
     .ai-panel {
@@ -139,6 +140,7 @@
       <div class="dash-date" id="home-date-ferme">&nbsp;</div>
     </div>
     <div class="header-actions">
+      <button class="avatar-btn" id="home-avatar" onclick="goTo('s-profil')" aria-label="Mon profil">—</button>
       <button class="notif-btn" onclick="toggleAlerts()" aria-label="Alertes">
         <span class="material-symbols-rounded" style="font-size:22px;color:white">notifications</span>
         <span class="notif-badge" id="home-alert-count" hidden>0</span>
@@ -163,6 +165,7 @@
 </div>
 
   <div class="scroll-area">
+    <div id="home-hero-meteo"></div>
     <div id="home-alerts"></div>
 
     <div class="section-label">Modules</div>
@@ -1249,6 +1252,10 @@
         <div class="settings-item-body"><div class="settings-item-title" id="profil-gps">—</div><div class="settings-item-sub">Position de la ferme</div></div></div>
     </div>
     <p class="form-hint" style="padding:0 16px 16px">La modification du profil et de la ferme arrive dans une prochaine version.</p>
+    <button class="profil-deconnexion" onclick="logout()">
+      <span class="material-symbols-rounded" style="font-size:20px">logout</span>
+      Se déconnecter
+    </button>
   </div>
 </section>
 
@@ -1331,7 +1338,13 @@
       <span class="material-symbols-rounded" style="font-size:26px">eco</span>
       PNDA-Cultura
     </div>
-    <div class="dash-date">Connectez-vous pour enregistrer et retrouver vos données sur tous vos appareils.</div>
+    <h1 class="auth-titre">Cultivez plus,<br>vendez mieux</h1>
+    <div class="dash-date">Météo de votre ferme, prix des marchés, conseils et suivi de vos activités.</div>
+    <div class="auth-atouts" aria-hidden="true">
+      <div class="auth-atout"><span class="material-symbols-rounded">partly_cloudy_day</span>Météo locale</div>
+      <div class="auth-atout"><span class="material-symbols-rounded">storefront</span>Prix du marché</div>
+      <div class="auth-atout"><span class="material-symbols-rounded">smart_toy</span>Conseils IA</div>
+    </div>
   </div>
   <div class="scroll-area">
     <div class="tabs" role="tablist">
