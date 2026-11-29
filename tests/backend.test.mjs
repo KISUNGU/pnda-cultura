@@ -206,3 +206,41 @@ test('import des anciennes données : une seule fois, anciennes clés conservée
   assert.equal(B.importerAnciennesDonnees(), null, 'pas de second import');
   assert.ok(localStorage.getItem('sales'), 'ancienne clé conservée');
 });
+
+test('inscription : adresse de retour transmise à Supabase', async () => {
+  globalThis.location = { protocol: 'https:', origin: 'https://pnda-cultura.vercel.app', pathname: '/', hash: '' };
+  serveur = () => json(200, { id: 'u1' });
+  await B.inscrire('a@b.cd', 'secret123', 'A');
+  assert.match(appels[0].url, /\/auth\/v1\/signup\?redirect_to=https%3A%2F%2Fpnda-cultura\.vercel\.app%2F$/);
+  delete globalThis.location;
+});
+
+test('retour du lien de confirmation : session vérifiée, ancre effacée', async () => {
+  let remplacee = null;
+  globalThis.history = { replaceState: (_, __, url) => { remplacee = url; } };
+  globalThis.location = { protocol: 'https:', origin: 'https://x', pathname: '/', search: '',
+    hash: '#access_token=jet&expires_at=9999999999&expires_in=3600&refresh_token=ref&token_type=bearer&type=signup' };
+  serveur = url => url.endsWith('/auth/v1/user') ? json(200, { id: 'u9', email: 'n@b.cd' }) : json(404, {});
+  const r = await B.recupererSessionDepuisURL();
+  assert.equal(r.type, 'signup');
+  assert.equal(B.session().user.id, 'u9');
+  assert.equal(B.session().refresh_token, 'ref');
+  assert.equal(appels[0].init.headers.Authorization, 'Bearer jet', 'jeton vérifié auprès du serveur');
+  assert.equal(remplacee, '/', 'jetons retirés de la barre d\'adresse');
+  delete globalThis.location; delete globalThis.history;
+});
+
+test('lien expiré : erreur renvoyée, aucune session', async () => {
+  globalThis.history = { replaceState: () => {} };
+  globalThis.location = { protocol: 'https:', pathname: '/', search: '', hash: '#error=access_denied&error_description=Email+link+is+invalid+or+has+expired' };
+  const r = await B.recupererSessionDepuisURL();
+  assert.match(r.erreur, /invalid or has expired/);
+  assert.equal(B.session(), null);
+  delete globalThis.location; delete globalThis.history;
+});
+
+test('pas d\'ancre : rien à faire', async () => {
+  globalThis.location = { protocol: 'https:', pathname: '/', search: '', hash: '' };
+  assert.equal(await B.recupererSessionDepuisURL(), null);
+  delete globalThis.location;
+});

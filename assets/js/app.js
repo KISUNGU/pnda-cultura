@@ -1608,8 +1608,24 @@ document.addEventListener('DOMContentLoaded', () => {
     PNDABackend.demarrerSyncAuto();
     window.addEventListener('online', chargerDonneesExternes);
 
-    if (PNDABackend.session()) demarrerSession();
-    else goTo('s-auth');
+    (async () => {
+      // Retour du lien de confirmation e-mail : session dans l'ancre de l'adresse.
+      let retour = null;
+      try {
+        retour = await PNDABackend.recupererSessionDepuisURL();
+      } catch (err) {
+        retour = { erreur: messageErreur(err) };
+      }
+      if (retour && retour.erreur) {
+        goTo('s-auth');
+        setFormMessage('login-message', `Lien de confirmation invalide ou expiré (${retour.erreur}). Connectez-vous, ou créez à nouveau votre compte.`);
+        return;
+      }
+      if (retour && retour.session) showToast('Adresse e-mail confirmée ✓');
+
+      if (PNDABackend.session()) demarrerSession();
+      else goTo('s-auth');
+    })();
   }
 
   // Délégation : cocher les tâches (hors clic sur un lien/bouton)

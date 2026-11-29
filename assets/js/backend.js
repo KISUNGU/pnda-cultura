@@ -236,8 +236,50 @@
   }
 
   /* ── Authentification ────────────────────────────────────────────── */
+  /** Adresse de retour après le lien de confirmation : la page actuelle (sans #). */
+  function adresseRetour() {
+    const loc = global.location;
+    if (!loc || !/^https?:$/.test(loc.protocol)) return null;
+    return `${loc.origin}${loc.pathname}`;
+  }
+
+  /**
+   * Après un clic sur le lien de confirmation (ou de récupération), Supabase
+   * renvoie vers l'application avec la session dans l'ancre :
+   *   #access_token=…&refresh_token=…&expires_at=…&type=signup
+   * On vérifie le jeton auprès du serveur, on enregistre la session, puis
+   * on efface l'ancre de la barre d'adresse (les jetons ne doivent pas y rester).
+   * Renvoie null s'il n'y a rien à traiter, { erreur } si le lien est invalide.
+   */
+  async function recupererSessionDepuisURL() {
+    const loc = global.location;
+    if (!loc || !loc.hash || loc.hash.length < 2) return null;
+    const p = new URLSearchParams(loc.hash.slice(1));
+    const nettoyer = () => {
+      try { global.history.replaceState(null, '', `${loc.pathname}${loc.search}`); } catch { /* rien */ }
+    };
+    if (p.get('error') || p.get('error_description')) {
+      nettoyer();
+      return { erreur: (p.get('error_description') || p.get('error')).replace(/\+/g, ' ') };
+    }
+    const jeton = p.get('access_token');
+    if (!jeton) return null;
+    nettoyer();
+    const utilisateur = await http('/auth/v1/user', { jeton });
+    const s = enregistrerSession({
+      access_token: jeton,
+      refresh_token: p.get('refresh_token'),
+      expires_at: Number(p.get('expires_at')) || undefined,
+      expires_in: Number(p.get('expires_in')) || 3600,
+      user: utilisateur
+    });
+    notifier({ type: 'connecte' });
+    return { session: s, type: p.get('type') };
+  }
+
   async function inscrire(email, motDePasse, nomComplet) {
-    const r = await http('/auth/v1/signup', {
+    const retour = adresseRetour();
+    const r = await http(`/auth/v1/signup${retour ? `?redirect_to=${encodeURIComponent(retour)}` : ''}`, {
       method: 'POST',
       body: { email, password: motDePasse, data: { nom_complet: nomComplet || null } }
     });
@@ -642,7 +684,7 @@
 
   const PNDABackend = {
     // session
-    session, inscrire, connecter, deconnecter, jetonValide,
+    session, inscrire, connecter, deconnecter, jetonValide, recupererSessionDepuisURL,
     // contexte
     profil, ferme, chargerContexte, creerFerme, mettreAJourFerme,
     // données
