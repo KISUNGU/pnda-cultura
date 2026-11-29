@@ -83,6 +83,24 @@ select throws_ok(
   '22023', null,
   'Coordonnées dans un autre système (SRID) refusées'
 );
+select lives_ok(
+  $$insert into public.parcelles (id, ferme_id, nom, contour, gps_capture_le)
+    values ('20000000-0000-0000-0000-000000000003', '10000000-0000-0000-0000-000000000001', 'Contour carré',
+            'SRID=4326;MULTIPOLYGON(((18.8 -5.0, 18.8009 -5.0, 18.8009 -5.0009, 18.8 -5.0009, 18.8 -5.0)))', now())$$,
+  'Contour envoyé par l''application (EWKT MULTIPOLYGON) accepté'
+);
+select ok(
+  (select abs(extensions.st_area(contour::extensions.geography) / 10000 - 1.0) < 0.05
+     from public.parcelles where id = '20000000-0000-0000-0000-000000000003'),
+  'Surface du contour ≈ 1 ha (calcul PostGIS)'
+);
+select throws_ok(
+  $$insert into public.parcelles (ferme_id, nom, contour, gps_capture_le)
+    values ('10000000-0000-0000-0000-000000000001', 'Tracé croisé',
+            'SRID=4326;MULTIPOLYGON(((18.8 -5.0, 18.801 -5.001, 18.801 -5.0, 18.8 -5.001, 18.8 -5.0)))', now())$$,
+  '23514', null,
+  'Contour qui se croise (en papillon) refusé'
+);
 select throws_ok(
   $$insert into public.parcelles (ferme_id, nom, surface_ha)
     values ('10000000-0000-0000-0000-000000000001', 'Surface nulle', 0)$$,

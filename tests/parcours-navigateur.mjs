@@ -192,6 +192,65 @@ verifier((await page.textContent('#sync-status-badge')) === 'OK', 'Paramètres :
 verifier(!(await page.content()).includes('api-key-input'), 'Paramètres : plus de champ « Clé API »');
 await page.screenshot({ path: `${OUT}/7-parametres.png` });
 
+// 8 bis. Parcelles : relevé GPS en faisant le tour du champ
+page.on('dialog', d => d.accept());
+await page.evaluate(() => goTo('s-parcelles'));
+await page.click('#s-parcelles .topbar-action');
+verifier(await actif() === 's-parcelle-new', 'Parcelles : le bouton + ouvre le formulaire');
+await page.fill('#parcelle-code', 'A1');
+await page.fill('#parcelle-nom', 'Champ du bas');
+await page.fill('#parcelle-culture', 'Maïs');
+await page.selectOption('#parcelle-stade', 'Floraison');
+const lat0 = -5.0412, lon0 = 18.8167, d = 0.0009;
+await contexte.setGeolocation({ latitude: lat0 - d / 2, longitude: lon0 + d / 2, accuracy: 5 });
+await page.click('#parcelle-point-btn'); await attendre(300);
+for (const [la, lo] of [[lat0, lon0], [lat0, lon0 + d], [lat0 - d, lon0 + d], [lat0 - d, lon0]]) {
+  await contexte.setGeolocation({ latitude: la, longitude: lo, accuracy: 6 });
+  await page.click('#parcelle-coin-btn'); await attendre(250);
+}
+const infoContour = await page.textContent('#parcelle-contour-info');
+verifier(/4 coin\(s\).*Surface mesurée : 0,99 ha/.test(infoContour), `Parcelles : surface mesurée en marchant (${infoContour})`);
+verifier(await page.isVisible('#parcelle-contour-apercu svg polygon'), 'Parcelles : aperçu du contour dessiné');
+await page.screenshot({ path: `${OUT}/11-parcelle-form.png`, fullPage: true });
+await page.click('#s-parcelle-new button[type=submit]');
+await attendre(800);
+const envoiParcelle = envois.find(e => e.table === 'parcelles');
+verifier(envoiParcelle && envoiParcelle.record.contour.startsWith('SRID=4326;MULTIPOLYGON(((18.8167 -5.0412')
+  && Math.abs(envoiParcelle.record.surface_ha - 0.99) < 0.02 && envoiParcelle.record.gps_precision_m === 6 && !!envoiParcelle.record.gps_capture_le,
+  'Parcelles : envoyée avec contour WGS 84, surface, précision et date de relevé');
+verifier((await page.textContent('#parcelles-liste')).includes('Champ du bas') && (await page.textContent('#parcelles-liste')).includes('Contour GPS'),
+  'Parcelles : affichée dans la liste');
+await page.screenshot({ path: `${OUT}/12-parcelles.png` });
+
+// Tracé croisé refusé
+await page.click('#s-parcelles .topbar-action');
+await page.fill('#parcelle-nom', 'Tracé faux');
+for (const [la, lo] of [[lat0, lon0], [lat0 - d, lon0 + d], [lat0, lon0 + d], [lat0 - d, lon0]]) {
+  await contexte.setGeolocation({ latitude: la, longitude: lo, accuracy: 6 });
+  await page.click('#parcelle-coin-btn'); await attendre(250);
+}
+await page.click('#s-parcelle-new button[type=submit]');
+verifier((await page.textContent('#parcelle-message')).includes('se croise'), 'Parcelles : tracé qui se croise refusé avec un message');
+await page.evaluate(() => goTo('s-parcelles'));
+
+// Une entrée de journal rattachée à la parcelle
+const idParcelle = envoiParcelle.record.id;
+await page.evaluate(() => goTo('s-newjournal'));
+const options = await page.$$eval('#journal-location option', os => os.map(o => o.textContent));
+verifier(options.includes('A1 — Champ du bas (Maïs)') && !options.some(o => /Parcelle A1|Parcelle B1/.test(o)),
+  'Formulaires : vraies parcelles proposées, plus de parcelles fictives');
+await page.fill('#journal-title', 'Sarclage');
+await page.fill('#journal-body', 'Désherbage manuel du champ.');
+await page.selectOption('#journal-location', `parcelle:${idParcelle}`);
+await page.click('text=Enregistrer l\'entrée');
+await attendre(800);
+verifier(envois.some(e => e.table === 'journal_entrees' && e.record.parcelle_id === idParcelle && e.record.lieu === 'A1 — Champ du bas (Maïs)'),
+  'Journal : entrée rattachée à la parcelle (parcelle_id)');
+await page.evaluate(id => ouvrirParcelle(id), idParcelle);
+await attendre(300);
+verifier((await page.textContent('#parcelle-detail-contenu')).includes('Sarclage'), 'Détail de la parcelle : activités rattachées affichées');
+await page.screenshot({ path: `${OUT}/13-parcelle-detail.png`, fullPage: true });
+
 // 9. Données fictives retirées, données réelles affichées
 await page.evaluate(() => goTo('s-home'));
 await attendre(600);
@@ -234,6 +293,13 @@ await attendre(800);
 verifier(await actif() === 's-marche' && (await page.textContent('#marche-prix')).includes('Marché central de Bulungu'), 'Prix enregistré et affiché');
 verifier((await page.textContent('#marche-prix')).includes('Ma province'), 'Prix de la province de la ferme signalé');
 await page.screenshot({ path: `${OUT}/10-marche.png`, fullPage: true });
+
+// Archivage d'une parcelle (suppression logique)
+await page.evaluate(id => archiverParcelle(id), idParcelle);
+await attendre(800);
+verifier(envois.some(e => e.table === 'parcelles' && e.record.id === idParcelle && e.record.deleted_at && e.record.contour.startsWith('SRID=4326;MULTIPOLYGON')),
+  'Parcelles : archivage envoyé (deleted_at), contour renvoyé en EWKT');
+verifier(!(await page.textContent('#parcelles-liste')).includes('Champ du bas'), 'Parcelles : archivée, retirée de la liste');
 
 // 12. Déconnexion → écran de connexion
 await page.evaluate(() => goTo('s-settings'));

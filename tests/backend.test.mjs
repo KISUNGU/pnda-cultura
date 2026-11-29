@@ -244,3 +244,24 @@ test('pas d\'ancre : rien à faire', async () => {
   assert.equal(await B.recupererSessionDepuisURL(), null);
   delete globalThis.location;
 });
+
+test('géométries GeoJSON du serveur renvoyées en EWKT', () => {
+  assert.equal(B.versEWKT({ type: 'Point', coordinates: [18.8, -5.0] }), 'SRID=4326;POINT(18.8 -5)');
+  assert.equal(B.versEWKT({ type: 'MultiPolygon', coordinates: [[[[1, 2], [3, 2], [3, 4], [1, 2]]]] }),
+    'SRID=4326;MULTIPOLYGON(((1 2, 3 2, 3 4, 1 2)))');
+  assert.equal(B.versEWKT('SRID=4326;POINT(1 2)'), 'SRID=4326;POINT(1 2)');
+  assert.equal(B.versEWKT(12), 12);
+});
+
+test('parcelle synchronisée avant les saisies qui la citent', async () => {
+  connecterFaux();
+  localStorage.setItem('pnda_ferme', JSON.stringify({ id: 'f1', nom: 'F' }));
+  const p = B.enregistrer('parcelles', { nom: 'Champ Nord', surface_ha: 1.2,
+    contour: 'SRID=4326;MULTIPOLYGON(((18.8 -5, 18.801 -5, 18.801 -5.001, 18.8 -5)))', gps_capture_le: '2026-11-29T10:00:00Z' });
+  B.enregistrer('journal_entrees', { titre: 'x', description: 'y', parcelle_id: p.id });
+  serveur = (url, init) => init.method === 'POST' ? json(201, [{ ...JSON.parse(init.body)[0], updated_at: '2026-11-29T10:00:01+00:00' }]) : json(200, []);
+  await B.synchroniser();
+  const posts = appels.filter(a => a.init.method === 'POST').map(a => a.url.split('/rest/v1/')[1].split('?')[0]);
+  assert.deepEqual(posts, ['parcelles', 'journal_entrees']);
+  assert.ok(appels.some(a => a.url.includes('/rest/v1/parcelles?ferme_id=eq.f1')), 'parcelles récupérées du serveur');
+});

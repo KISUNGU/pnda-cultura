@@ -274,14 +274,23 @@
   <div class="topbar">
     <button class="topbar-back" onclick="goTo('s-home')"><span class="material-symbols-rounded" style="font-size:20px">arrow_back</span></button>
     <div><div class="topbar-title">Mes Parcelles</div><div class="topbar-sub">Gestion des cultures</div></div>
-    <span class="topbar-action"><span class="material-symbols-rounded" style="font-size:22px">add</span></span>
+    <button class="topbar-action" onclick="ouvrirFormParcelle()" aria-label="Ajouter une parcelle"><span class="material-symbols-rounded" style="font-size:22px">add</span></button>
   </div>
   <div class="scroll-area">
+    <div class="metric-grid" style="padding-top:6px">
+      <div class="metric-card"><div class="metric-label">Parcelles</div><div class="metric-value" id="parcelles-nb">0</div><div class="metric-sub">Actives</div></div>
+      <div class="metric-card"><div class="metric-label">Surface totale</div><div class="metric-value" id="parcelles-surface">0 ha</div><div class="metric-sub" id="parcelles-surface-sub">Déclarée ou mesurée</div></div>
+    </div>
+    <div id="parcelles-liste"></div>
+    <div id="parcelles-vide">
     <div class="empty-state">
       <span class="material-symbols-rounded empty-state-icon">grass</span>
       <div class="empty-state-title">Aucune parcelle enregistrée</div>
-      <p class="empty-state-text">La création des parcelles (surface, culture, contour GPS) arrive dans une prochaine version. Vous pouvez déjà suivre vos récoltes, votre calendrier et vos traitements.</p>
+      <p class="empty-state-text">Ajoutez votre première parcelle : nom, culture, surface, et si possible sa position GPS ou son contour, relevés sur place.</p>
+      <button class="form-btn" onclick="ouvrirFormParcelle()"><span class="material-symbols-rounded" style="font-size:20px">add</span>Ajouter une parcelle</button>
     </div>
+    </div>
+    <div class="section-label">Suivi des cultures</div>
     <div class="action-list">
       <button class="action-btn" onclick="goTo('s-recoltes')"><span class="material-symbols-rounded action-btn-icon">agriculture</span>Suivi des récoltes<span class="material-symbols-rounded action-btn-arrow">arrow_forward</span></button>
       <button class="action-btn" onclick="goTo('s-calendrier')"><span class="material-symbols-rounded action-btn-icon">calendar_month</span>Calendrier agricole<span class="material-symbols-rounded action-btn-arrow">arrow_forward</span></button>
@@ -397,11 +406,7 @@
       </div>
       <div class="form-row">
         <label class="form-label" for="harvest-location">Parcelle / lieu de stockage</label>
-        <select class="form-select" id="harvest-location">
-          <option>Parcelle A1 — Maïs</option><option>Parcelle A2 — Riz</option>
-          <option>Parcelle B1 — Manioc</option><option>Magasin principal</option>
-          <option>Silo A</option><option>Vente directe</option>
-        </select>
+        <select class="form-select" id="harvest-location"><option value="Général">Général</option></select>
       </div>
       <div class="form-row">
         <label class="form-label" for="harvest-notes">Notes</label>
@@ -478,11 +483,7 @@
       </div>
       <div class="form-row">
         <label class="form-label" for="calendar-event-location">Parcelle / lieu</label>
-        <select class="form-select" id="calendar-event-location">
-          <option>Parcelle A1 — Maïs</option><option>Parcelle A2 — Riz</option>
-          <option>Parcelle B1 — Manioc</option><option>Parcelle C1 — Haricots</option>
-          <option>Magasin / Silo</option><option>Général</option>
-        </select>
+        <select class="form-select" id="calendar-event-location"><option value="Général">Général</option></select>
       </div>
       <div class="form-row">
         <label class="form-label" for="calendar-event-notes">Notes</label>
@@ -504,14 +505,10 @@
 <section class="screen" id="s-parcelle-detail">
   <div class="topbar">
     <button class="topbar-back" onclick="goTo('s-parcelles')"><span class="material-symbols-rounded" style="font-size:20px">arrow_back</span></button>
-    <div><div class="topbar-title">Parcelle A1 — Maïs</div><div class="topbar-sub">Champ Nord · 2,0 ha</div></div>
+    <div style="flex:1;min-width:0"><div class="topbar-title" id="parcelle-detail-titre">Parcelle</div><div class="topbar-sub" id="parcelle-detail-sub">&nbsp;</div></div>
   </div>
   <div class="scroll-area">
-    <div class="empty-state">
-      <span class="material-symbols-rounded empty-state-icon">grass</span>
-      <div class="empty-state-title">Aucune parcelle</div>
-      <p class="empty-state-text">Ce module n'enregistre pas encore de données. Il sera activé dans une prochaine version de l'application.</p>
-    </div>
+    <div id="parcelle-detail-contenu"></div>
   </div>
   <nav class="bottom-nav">
     <button class="nav-btn" onclick="goTo('s-home')"><span class="material-symbols-rounded nav-icon">home</span><span class="nav-label">Accueil</span></button>
@@ -844,13 +841,7 @@
       </div>
       <div class="form-row">
         <label class="form-label" for="journal-location">Parcelle / Lieu</label>
-        <select class="form-select" id="journal-location">
-          <option>Parcelle A1 (Maïs)</option><option>Parcelle A2 (Riz)</option>
-          <option>Parcelle B1 (Manioc)</option><option>Étable bovins</option>
-          <option>Enclos chèvres</option><option>Poulailler</option>
-          <option>Bassin 1 Tilapia</option><option>Bassin 2 Poisson-chat</option>
-          <option>Magasin / Silo</option><option>Général</option>
-        </select>
+        <select class="form-select" id="journal-location"><option value="Général">Général</option></select>
       </div>
       <div class="form-row">
         <label class="form-label" for="journal-type">Type d'activité</label>
@@ -1482,6 +1473,82 @@
         <span class="material-symbols-rounded" style="font-size:20px">save</span>
         Enregistrer le relevé
       </button>
+    </form>
+  </div>
+</section>
+
+
+<!-- ══════════════════════════════════════
+     NOUVELLE / MODIFIER UNE PARCELLE
+══════════════════════════════════════ -->
+<section class="screen" id="s-parcelle-new">
+  <div class="topbar">
+    <button class="topbar-back" onclick="goTo('s-parcelles')" aria-label="Retour aux parcelles"><span class="material-symbols-rounded" style="font-size:20px">arrow_back</span></button>
+    <div><div class="topbar-title" id="parcelle-form-titre">Nouvelle parcelle</div><div class="topbar-sub">Relevé de préférence sur place</div></div>
+  </div>
+  <div class="scroll-area">
+    <form class="form-area" onsubmit="event.preventDefault();saveParcelle()" novalidate>
+      <input type="hidden" id="parcelle-id">
+      <div class="form-row-2">
+        <div><label class="form-label" for="parcelle-code">Code</label><input class="form-input" id="parcelle-code" type="text" maxlength="20" placeholder="ex: A1"></div>
+        <div><label class="form-label" for="parcelle-nom">Nom</label><input class="form-input" id="parcelle-nom" type="text" maxlength="120" placeholder="ex: Champ du bas" required></div>
+      </div>
+      <div class="form-row-2">
+        <div><label class="form-label" for="parcelle-culture">Culture</label>
+          <input class="form-input" id="parcelle-culture" type="text" maxlength="80" list="parcelle-cultures">
+          <datalist id="parcelle-cultures"><option value="Maïs"></option><option value="Manioc"></option><option value="Riz"></option><option value="Haricots"></option><option value="Arachides"></option><option value="Soja"></option><option value="Maraîchage"></option></datalist></div>
+        <div><label class="form-label" for="parcelle-surface">Surface (ha)</label><input class="form-input" id="parcelle-surface" type="number" min="0" step="0.01" placeholder="ex: 1,5"></div>
+      </div>
+      <div class="form-row-2">
+        <div><label class="form-label" for="parcelle-date">Date de semis / plantation</label><input class="form-input" id="parcelle-date" type="date"></div>
+        <div><label class="form-label" for="parcelle-stade">Stade</label>
+          <select class="form-select" id="parcelle-stade">
+            <option value="">—</option><option>Préparation du sol</option><option>Semis</option><option>Levée</option><option>Croissance</option>
+            <option>Floraison</option><option>Maturation</option><option>Récolte</option><option>Jachère</option>
+          </select></div>
+      </div>
+
+      <div class="section-label" style="padding-left:0">Position GPS</div>
+      <div class="card" style="margin:0 0 14px">
+        <div class="row">
+          <span class="material-symbols-rounded row-icon">my_location</span>
+          <div class="row-body"><div class="row-title">Point de la parcelle</div><div class="row-sub" id="parcelle-point-info">Non relevé</div></div>
+        </div>
+        <div style="padding:0 14px 14px">
+          <button class="form-btn secondary" type="button" id="parcelle-point-btn" onclick="capturerPointParcelle()">
+            <span class="material-symbols-rounded" style="font-size:20px">my_location</span>Relever ma position ici
+          </button>
+        </div>
+      </div>
+
+      <div class="card" style="margin:0 0 14px">
+        <div class="row">
+          <span class="material-symbols-rounded row-icon">polyline</span>
+          <div class="row-body"><div class="row-title">Contour (facultatif)</div>
+            <div class="row-sub">Placez-vous à chaque coin du champ, dans l'ordre, et appuyez sur « Ajouter ce coin ».</div></div>
+        </div>
+        <div id="parcelle-contour-apercu" style="padding:0 14px"></div>
+        <p class="form-hint" id="parcelle-contour-info" style="padding:0 14px">0 coin relevé.</p>
+        <div class="form-row-2" style="padding:10px 14px 14px;margin:0">
+          <button class="form-btn secondary" type="button" id="parcelle-coin-btn" onclick="ajouterCoinParcelle()">
+            <span class="material-symbols-rounded" style="font-size:20px">add_location_alt</span>Ajouter ce coin
+          </button>
+          <button class="form-btn secondary" type="button" onclick="effacerContourParcelle()">
+            <span class="material-symbols-rounded" style="font-size:20px">undo</span>Effacer
+          </button>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <label class="form-label" for="parcelle-notes">Notes</label>
+        <textarea class="form-textarea" id="parcelle-notes" maxlength="2000" placeholder="Type de sol, pente, accès, variété…"></textarea>
+      </div>
+      <p class="form-message" id="parcelle-message" role="alert"></p>
+      <button class="form-btn" type="submit">
+        <span class="material-symbols-rounded" style="font-size:20px">save</span>
+        Enregistrer la parcelle
+      </button>
+      <button class="form-btn secondary" type="button" onclick="goTo('s-parcelles')">Annuler</button>
     </form>
   </div>
 </section>

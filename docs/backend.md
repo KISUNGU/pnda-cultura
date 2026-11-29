@@ -49,7 +49,7 @@ supabase/
 │   ├── handler.ts                       logique testable
 │   └── handler.test.ts                  10 tests unitaires
 └── tests/
-    └── 01_acces_et_donnees.test.sql     61 tests pgTAP (sécurité, intégrité, GPS, IA)
+    └── 01_acces_et_donnees.test.sql     64 tests pgTAP (sécurité, intégrité, GPS, IA)
 scripts/test-db/
 ├── run.sh                               lance les tests SQL sans Docker
 └── supabase_shim.sql                    imitation minimale de Supabase (TESTS UNIQUEMENT)
@@ -135,9 +135,11 @@ npx supabase db push        # applique les migrations dans l'ordre
 ```
 
 Vérifier ensuite dans le tableau de bord : *Table Editor* (10 tables + 1 vue) et
-*Advisors → Security*. Il reste 7 avertissements « Signed-In Users Can Execute
+*Advisors → Security*. Il reste 8 avertissements « Signed-In Users Can Execute
 SECURITY DEFINER Function » : ils sont **attendus** (fonctions utilisées par la RLS
 et par `ask-ai`, qui ne renvoient que des informations sur l'utilisateur connecté).
+L'avertissement « Leaked Password Protection Disabled » se règle dans
+*Authentication → Providers → Email* (option disponible selon le forfait Supabase).
 
 **Si `db push` reste bloqué sur « Initialising login role… »** : la CLI ouvre une
 connexion PostgreSQL directe (port 5432) que beaucoup de réseaux bloquent.
@@ -184,7 +186,7 @@ where id = (select id from auth.users where email = 'ton.email@exemple.cd');
 
 ```bash
 sudo apt-get install postgresql-16 postgresql-16-postgis-3 postgresql-16-pgtap
-bash scripts/test-db/run.sh        # → « ✔ Tous les tests passent » (61 tests)
+bash scripts/test-db/run.sh        # → « ✔ Tous les tests passent » (64 tests)
 ```
 
 Avec Docker Desktop, l'équivalent officiel est `npx supabase start` puis `npx supabase test db`.
@@ -259,10 +261,10 @@ Hors ligne, chaque écran affiche la dernière valeur connue avec sa date.
 ### 7.3 Tests de l'application
 
 ```bash
-node --test tests/backend.test.mjs                 # 13 tests, faux serveur
+node --test tests/backend.test.mjs                 # 19 tests, faux serveur
 node --test tests/donnees-externes.test.mjs        # 11 tests, réponses météo/change simulées
 npm i playwright && npx playwright install chromium
-node tests/parcours-navigateur.mjs . /tmp/captures # 45 vérifications, Supabase et API simulés
+node tests/parcours-navigateur.mjs . /tmp/captures # 56 vérifications, Supabase, API et GPS simulés
 ```
 
 ---
@@ -277,10 +279,13 @@ node tests/parcours-navigateur.mjs . /tmp/captures # 45 vérifications, Supabase
 - **Connexion par téléphone (SMS)** : possible avec Supabase Auth, mais demande un
   fournisseur SMS payant (Twilio, Africa's Talking…). Pour l'instant : e-mail + mot de passe.
 - **Données de démonstration** : retirées. Les modules sans base (élevage, pisciculture,
-  stocks, sol, communauté, parcelles) affichent « aucune donnée ».
+  stocks, sol, communauté) affichent « aucune donnée ». Les menus « Parcelle / lieu » des
+  formulaires proposent les vraies parcelles (saisie rattachée par `parcelle_id`).
 - **Dépenses** : pas encore suivies ; les finances n'affichent que les ventes (ce n'est pas un bénéfice).
-- **Parcelles, élevage, pisciculture, stocks** : pas encore de formulaire de création ;
-  les lieux des formulaires restent des listes fixes (texte libre côté base).
+- **Élevage, pisciculture, stocks** : pas encore de formulaire de création.
+- **Parcelles** : création, modification, archivage ; point GPS et contour relevés en
+  marchant d'un coin à l'autre (sans fond de carte). Surface calculée sur l'ellipsoïde
+  WGS 84 ; tracé qui se croise refusé côté application et côté base (`st_isvalid`).
 - **`sw.js`** : enregistré par `app.js` mais absent (mode hors ligne complet de la
   page elle-même non encore fait ; seules les données sont gérées hors ligne).
 - **Conflits hors ligne** : la dernière écriture reçue l'emporte. Suffisant pour un
@@ -291,6 +296,8 @@ node tests/parcours-navigateur.mjs . /tmp/captures # 45 vérifications, Supabase
   vérifier qu'il est toujours disponible ; modifiable par le secret `ANTHROPIC_MODEL`.
 - Élevage, pisciculture, stocks, sol : tables à ajouter quand leurs formulaires de
   saisie existeront dans l'application.
+- **Carte** : les parcelles n'ont pas encore de fond de carte (choix volontaire pour
+  limiter les données mobiles) ; une carte Leaflet / OpenStreetMap pourra être ajoutée.
 
 ---
 

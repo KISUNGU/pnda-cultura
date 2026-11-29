@@ -24,6 +24,8 @@
   const COLONNES = {
     fermes: ['id', 'nom', 'province', 'territoire', 'localite', 'position',
              'gps_precision_m', 'gps_capture_le', 'deleted_at'],
+    parcelles: ['id', 'ferme_id', 'code', 'nom', 'surface_ha', 'culture', 'date_plantation', 'stade',
+                'position', 'contour', 'gps_precision_m', 'gps_capture_le', 'notes', 'deleted_at'],
     journal_entrees: ['id', 'ferme_id', 'parcelle_id', 'date_activite', 'heure', 'type_activite',
                       'lieu', 'titre', 'description', 'deleted_at'],
     ventes: ['id', 'ferme_id', 'produit', 'quantite', 'unite', 'prix_unitaire', 'devise',
@@ -35,10 +37,12 @@
     taches: ['id', 'ferme_id', 'parcelle_id', 'titre', 'echeance', 'heure', 'priorite', 'categorie',
              'notes', 'terminee', 'terminee_le', 'deleted_at']
   };
-  const TABLES_DONNEES = ['journal_entrees', 'ventes', 'recoltes', 'evenements_calendrier', 'taches'];
+  // « parcelles » en premier : une parcelle est envoyée avant les saisies qui la citent.
+  const TABLES_DONNEES = ['parcelles', 'journal_entrees', 'ventes', 'recoltes', 'evenements_calendrier', 'taches'];
 
   // Champ de date utilisé pour trier chaque liste (le plus récent d'abord).
   const DATE_TRI = {
+    parcelles: 'date_plantation',
     journal_entrees: 'date_activite', ventes: 'date_vente', recoltes: 'date_recolte',
     evenements_calendrier: 'date_evenement', taches: 'echeance'
   };
@@ -115,8 +119,25 @@
 
   function choisir(objet, colonnes) {
     const r = {};
-    for (const c of colonnes) if (objet[c] !== undefined) r[c] = objet[c];
+    for (const c of colonnes) if (objet[c] !== undefined) r[c] = versEWKT(objet[c]);
     return r;
+  }
+
+  /**
+   * Le serveur renvoie les géométries en GeoJSON ; on les renvoie en EWKT
+   * (format toujours accepté par PostGIS), en WGS 84 (SRID 4326).
+   */
+  function versEWKT(v) {
+    if (!v || typeof v !== 'object' || !v.type || !Array.isArray(v.coordinates)) return v;
+    const pt = c => `${c[0]} ${c[1]}`;
+    const anneau = a => `(${a.map(pt).join(', ')})`;
+    const poly = p => `(${p.map(anneau).join(', ')})`;
+    switch (v.type) {
+      case 'Point': return `SRID=4326;POINT(${pt(v.coordinates)})`;
+      case 'Polygon': return `SRID=4326;MULTIPOLYGON(${poly(v.coordinates)})`;
+      case 'MultiPolygon': return `SRID=4326;MULTIPOLYGON(${v.coordinates.map(poly).join(', ')})`;
+      default: return v;
+    }
   }
 
   /** Date du jour au format ISO (AAAA-MM-JJ), à l'heure locale du téléphone. */
@@ -697,7 +718,7 @@
     // IA
     demanderIA,
     // divers
-    surChangement, aujourdhuiISO, dateISO, uuid,
+    surChangement, aujourdhuiISO, dateISO, uuid, versEWKT,
     ErreurApi, ErreurReseau, TABLES_DONNEES, COLONNES
   };
 

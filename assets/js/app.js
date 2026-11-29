@@ -593,6 +593,8 @@ function prefillDates() {
 function rafraichirTout() {
   renderHeader();
   loadSettings();
+  remplirListesLieux();
+  renderParcelles();
   renderHarvests();
   renderCalendarEvents();
   renderJournal();
@@ -717,7 +719,7 @@ function saveJournalEntry() {
     description,
     date_activite: val('journal-date') || PNDABackend.aujourdhuiISO(),
     heure: val('journal-time') || null,
-    lieu: val('journal-location') || null,
+    ...valeurLieu('journal-location'),
     type_activite: val('journal-type') || null
   });
   if (!ok) return;
@@ -807,7 +809,8 @@ function saveHarvest() {
     unite: val('harvest-unit') || 'kg',
     date_recolte: date,
     etat: val('harvest-quality') || null,
-    lieu_stockage: val('harvest-location') || null,
+    parcelle_id: valeurLieu('harvest-location').parcelle_id,
+    lieu_stockage: valeurLieu('harvest-location').lieu,
     notes: val('harvest-notes') || null
   });
   if (!ok) return;
@@ -846,7 +849,7 @@ function saveCalendarEvent() {
     date_evenement: date,
     heure: val('calendar-event-time') || null,
     type_evenement: val('calendar-event-type') || null,
-    lieu: val('calendar-event-location') || null,
+    ...valeurLieu('calendar-event-location'),
     notes: val('calendar-event-notes') || null
   });
   if (!ok) return;
@@ -1064,7 +1067,7 @@ function renderHome() {
   }
 
   const badges = {
-    parcelles: 'À venir',
+    parcelles: `${listerSaisies('parcelles').length} parcelle(s)`,
     recoltes: `${listerSaisies('recoltes').length} lot(s)`,
     meteo: meteoCourante?.analyse?.actuel
       ? `${Math.round(meteoCourante.analyse.actuel.temperature)}°C · ${PNDAExterne.decrireCode(meteoCourante.analyse.actuel.code).texte}`
@@ -1079,7 +1082,7 @@ function renderHome() {
   document.querySelectorAll('[data-badge]').forEach(el => {
     const cle = el.dataset.badge;
     el.textContent = badges[cle] ?? '—';
-    el.className = `badge ${cle === 'bientot' || cle === 'parcelles' ? 'badge-blue' : cle === 'taches' && aFaire ? 'badge-orange' : 'badge-green'}`;
+    el.className = `badge ${cle === 'bientot' ? 'badge-blue' : cle === 'taches' && aFaire ? 'badge-orange' : 'badge-green'}`;
   });
 
   renderGraphiqueVentes();
@@ -1479,15 +1482,16 @@ function construirePrompt(module) {
   const fmtVente = v => `- ${v.date_vente} : ${v.produit}, ${v.quantite} ${v.unite} à ${v.prix_unitaire} ${v.devise === 'USD' ? '$' : 'FC'} (${v.acheteur || 'acheteur non précisé'})`;
   const fmtTache = t => `- ${t.titre}${t.echeance ? ` (échéance ${t.echeance})` : ''}${t.priorite ? ` [${t.priorite}]` : ''}`;
   const fmtRecolte = r => `- ${r.date_recolte} : ${r.produit}, ${r.quantite} ${r.unite}, ${r.etat || 'état non précisé'}, ${r.lieu_stockage || ''}`;
+  const fmtParcelle = p => `- ${libelleParcelle(p)}${p.surface_ha ? `, ${p.surface_ha} ha` : ''}${p.stade ? `, stade ${p.stade}` : ''}${p.date_plantation ? `, semée le ${p.date_plantation}` : ''}`;
   const fmtJournal = e => `- ${e.date_activite} [${e.type_activite || 'activité'}] ${e.titre} : ${e.description}`;
 
   switch (module) {
     case 'accueil':
-      return `Nous sommes le ${aujourdhui}.\n${resumeMeteo()}\n\nTâches à faire :\n${lignesListe(tachesAFaire(), 10, fmtTache)}\n\n`
+      return `Nous sommes le ${aujourdhui}.\n${resumeMeteo()}\n\nMes parcelles :\n${lignesListe(listerSaisies('parcelles'), 10, fmtParcelle)}\n\nTâches à faire :\n${lignesListe(tachesAFaire(), 10, fmtTache)}\n\n`
         + `Récoltes en stock :\n${lignesListe(listerSaisies('recoltes'), 8, fmtRecolte)}\n\n`
         + 'Quelles sont mes 3 priorités cette semaine sur ma ferme ? Sois concret et tiens compte de la météo.';
     case 'meteo':
-      return `${resumeMeteo()}\n\nActivités récentes :\n${lignesListe(listerSaisies('journal_entrees'), 5, fmtJournal)}\n\n`
+      return `${resumeMeteo()}\n\nMes parcelles :\n${lignesListe(listerSaisies('parcelles'), 10, fmtParcelle)}\n\nActivités récentes :\n${lignesListe(listerSaisies('journal_entrees'), 5, fmtJournal)}\n\n`
         + 'Quelles actions dois-je prévoir sur ma ferme avec ces conditions (semis, irrigation, drainage, protection des récoltes) ?';
     case 'finances':
       return `Mes ventes enregistrées (montants en FC sauf indication) :\n${lignesListe(ventes, 25, fmtVente)}\n\n`
@@ -1534,6 +1538,357 @@ function chargerDonneesExternes() {
   if (!window.PNDAExterne || !PNDABackend.ferme()) return;
   chargerMeteo();
   chargerMarche();
+}
+
+
+/* ──────────────────────────────────────────
+   9 bis. PARCELLES — liste, relevé GPS, contour, détail
+   Sans carte ni bibliothèque : le contour se relève en marchant d'un coin
+   à l'autre. Coordonnées WGS 84 (SRID 4326), envoyées en EWKT.
+────────────────────────────────────────── */
+
+/* Lieux qui ne sont pas des parcelles, proposés après les parcelles réelles. */
+const LIEUX_GENERIQUES = {
+  'harvest-location': ['Magasin principal', 'Silo', 'Vente directe'],
+  'calendar-event-location': ['Magasin / Silo', 'Général'],
+  'journal-location': ['Étable', 'Poulailler', 'Bassin', 'Magasin / Silo', 'Général']
+};
+const PREFIXE_PARCELLE = 'parcelle:';
+
+function libelleParcelle(p) {
+  return [p.code, p.nom].filter(Boolean).join(' — ') + (p.culture ? ` (${p.culture})` : '');
+}
+
+/** Remplit les menus « Parcelle / lieu » avec les vraies parcelles de la ferme. */
+function remplirListesLieux() {
+  const parcelles = listerSaisies('parcelles');
+  for (const [id, generiques] of Object.entries(LIEUX_GENERIQUES)) {
+    const sel = document.getElementById(id);
+    if (!sel) continue;
+    const avant = sel.value;
+    sel.innerHTML = (parcelles.length
+      ? `<optgroup label="Mes parcelles">${parcelles.map(p =>
+          `<option value="${PREFIXE_PARCELLE}${escapeHTML(p.id)}">${escapeHTML(libelleParcelle(p))}</option>`).join('')}</optgroup>`
+      : '')
+      + `<optgroup label="Autres lieux">${generiques.map(g => `<option>${escapeHTML(g)}</option>`).join('')}</optgroup>`;
+    if ([...sel.options].some(o => o.value === avant)) sel.value = avant;
+  }
+}
+
+/** Lit un menu « lieu » : { parcelle_id, lieu } (lieu = libellé lisible). */
+function valeurLieu(id) {
+  const sel = document.getElementById(id);
+  if (!sel || !sel.value) return { parcelle_id: null, lieu: null };
+  if (sel.value.startsWith(PREFIXE_PARCELLE)) {
+    return { parcelle_id: sel.value.slice(PREFIXE_PARCELLE.length), lieu: sel.selectedOptions[0]?.textContent || null };
+  }
+  return { parcelle_id: null, lieu: sel.value };
+}
+
+
+/* ── Géométrie (petites surfaces : projection locale suffisante) ──── */
+
+/* Ellipsoïde WGS 84 (celui du GPS et de PostGIS). */
+const WGS84_A = 6378137;
+const WGS84_E2 = 0.00669437999014;
+
+/**
+ * Projette des points {latitude, longitude} en mètres autour de leur centre,
+ * avec les rayons de courbure de l'ellipsoïde à cette latitude : la surface
+ * calculée sur le téléphone correspond à celle de PostGIS à ~0,1 % près.
+ */
+function projeter(points) {
+  const phi = points.reduce((s, p) => s + p.latitude, 0) / points.length * Math.PI / 180;
+  const w = 1 - WGS84_E2 * Math.sin(phi) ** 2;
+  const rayonMeridien = WGS84_A * (1 - WGS84_E2) / w ** 1.5;
+  const rayonNormal = WGS84_A / Math.sqrt(w);
+  const rad = Math.PI / 180;
+  return points.map(p => ({
+    x: rayonNormal * Math.cos(phi) * p.longitude * rad,
+    y: rayonMeridien * p.latitude * rad
+  }));
+}
+
+/** Surface d'un contour en hectares (formule du lacet). */
+function surfaceHa(points) {
+  if (points.length < 3) return 0;
+  const xy = projeter(points);
+  let a = 0;
+  for (let i = 0; i < xy.length; i++) {
+    const j = (i + 1) % xy.length;
+    a += xy[i].x * xy[j].y - xy[j].x * xy[i].y;
+  }
+  return Math.abs(a) / 2 / 10000;
+}
+
+/** Vrai si deux côtés non voisins du contour se croisent (tracé invalide). */
+function contourSeCroise(points) {
+  const n = points.length;
+  if (n < 4) return false;
+  const xy = projeter(points);
+  const orient = (a, b, c) => Math.sign((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x));
+  const coupe = (p1, p2, p3, p4) => orient(p1, p2, p3) * orient(p1, p2, p4) < 0 && orient(p3, p4, p1) * orient(p3, p4, p2) < 0;
+  for (let i = 0; i < n; i++) {
+    for (let j = i + 1; j < n; j++) {
+      if (j === i + 1 || (i === 0 && j === n - 1)) continue; // côtés voisins
+      if (coupe(xy[i], xy[(i + 1) % n], xy[j], xy[(j + 1) % n])) return true;
+    }
+  }
+  return false;
+}
+
+function contourEnEWKT(points) {
+  const anneau = [...points, points[0]].map(p => `${p.longitude} ${p.latitude}`).join(', ');
+  return `SRID=4326;MULTIPOLYGON(((${anneau})))`;
+}
+
+/** Lit un contour (GeoJSON du serveur ou EWKT local) en liste de points sans fermeture. */
+function contourEnPoints(contour) {
+  let coords = null;
+  if (contour && typeof contour === 'object' && contour.type === 'MultiPolygon') coords = contour.coordinates?.[0]?.[0];
+  else if (contour && typeof contour === 'object' && contour.type === 'Polygon') coords = contour.coordinates?.[0];
+  else if (typeof contour === 'string') {
+    const m = contour.match(/\(\(\(([^)]*)\)/);
+    if (m) coords = m[1].split(',').map(c => c.trim().split(/\s+/).map(Number));
+  }
+  if (!coords || coords.length < 4) return [];
+  return coords.slice(0, -1).map(c => ({ longitude: c[0], latitude: c[1] }));
+}
+
+/** Petit dessin SVG du contour (aperçu, sans fond de carte). */
+function svgContour(points, taille = 160) {
+  if (points.length < 2) return '';
+  const xy = projeter(points);
+  const xs = xy.map(p => p.x), ys = xy.map(p => p.y);
+  const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+  const etendue = Math.max(maxX - minX, maxY - minY) || 1;
+  const marge = 12, utile = taille - 2 * marge;
+  const pts = xy.map(p => `${(marge + (p.x - minX) / etendue * utile).toFixed(1)},${(marge + (maxY - p.y) / etendue * utile).toFixed(1)}`);
+  const ferme = points.length >= 3;
+  return `<svg viewBox="0 0 ${taille} ${taille}" width="${taille}" height="${taille}" role="img" aria-label="Aperçu du contour de la parcelle" style="display:block;margin:4px auto">`
+    + `<${ferme ? 'polygon' : 'polyline'} points="${pts.join(' ')}" fill="${ferme ? 'rgb(67 160 71 / 0.25)' : 'none'}" stroke="var(--vert-700)" stroke-width="2.5" stroke-linejoin="round"/>`
+    + pts.map((p, i) => `<circle cx="${p.split(',')[0]}" cy="${p.split(',')[1]}" r="4.5" fill="${i === 0 ? 'var(--vert-800)' : 'white'}" stroke="var(--vert-700)" stroke-width="2"/>`).join('')
+    + `<text x="${marge}" y="${taille - 2}" font-size="9" fill="var(--on-surface-var)">${Math.round(etendue)} m</text></svg>`;
+}
+
+/** Position GPS (promesse) : { latitude, longitude, precision, capture }. */
+function capturerGPS() {
+  return new Promise((ok, ko) => {
+    if (!navigator.geolocation) return ko(new Error('Géolocalisation non disponible sur ce téléphone.'));
+    navigator.geolocation.getCurrentPosition(
+      pos => ok({ latitude: pos.coords.latitude, longitude: pos.coords.longitude, precision: pos.coords.accuracy,
+        capture: new Date(pos.timestamp || Date.now()).toISOString() }),
+      err => ko(new Error(err.code === 1 ? 'Autorisation de localisation refusée.' : 'Position indisponible : réessayez en plein air.')),
+      { enableHighAccuracy: true, timeout: 30000, maximumAge: 0 }
+    );
+  });
+}
+
+
+/* ── Formulaire ───────────────────────────────────────────────────── */
+
+let parcelleForm = { point: null, coins: [] };
+
+function ouvrirFormParcelle(id) {
+  const p = id ? listerSaisies('parcelles').find(x => x.id === id) : null;
+  const champ = (cle, v) => { const el = document.getElementById(cle); if (el) el.value = v ?? ''; };
+  champ('parcelle-id', p ? p.id : '');
+  champ('parcelle-code', p?.code);
+  champ('parcelle-nom', p?.nom);
+  champ('parcelle-culture', p?.culture);
+  champ('parcelle-surface', p?.surface_ha);
+  champ('parcelle-date', p?.date_plantation);
+  champ('parcelle-stade', p?.stade || '');
+  champ('parcelle-notes', p?.notes);
+  texte('parcelle-form-titre', p ? 'Modifier la parcelle' : 'Nouvelle parcelle');
+  const gps = p && PNDAExterne.positionGPS(p);
+  parcelleForm = {
+    point: gps ? { ...gps, precision: p.gps_precision_m, capture: p.gps_capture_le } : null,
+    coins: p ? contourEnPoints(p.contour) : []
+  };
+  setFormMessage('parcelle-message', '');
+  renderFormParcelle();
+  goTo('s-parcelle-new');
+}
+
+function renderFormParcelle() {
+  const pt = parcelleForm.point;
+  texte('parcelle-point-info', pt
+    ? `${pt.latitude.toFixed(6)}, ${pt.longitude.toFixed(6)}${pt.precision != null ? ` · ± ${Math.round(pt.precision)} m` : ''}`
+    : 'Non relevé');
+  const n = parcelleForm.coins.length;
+  const ap = document.getElementById('parcelle-contour-apercu');
+  if (ap) ap.innerHTML = svgContour(parcelleForm.coins);
+  let info = `${n} coin(s) relevé(s).`;
+  if (n >= 3) {
+    info += ` Surface mesurée : ${surfaceHa(parcelleForm.coins).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} ha.`;
+    if (contourSeCroise(parcelleForm.coins)) info += ' ⚠ Le tracé se croise : effacez et relevez les coins dans l\'ordre du tour.';
+  } else if (n > 0) {
+    info += ` Encore ${3 - n} coin(s) au minimum.`;
+  }
+  const precisions = parcelleForm.coins.map(c => c.precision).filter(v => v != null);
+  if (precisions.length) info += ` Précision la plus faible : ± ${Math.round(Math.max(...precisions))} m.`;
+  texte('parcelle-contour-info', info);
+}
+
+async function capturerPointParcelle() {
+  setBusy('parcelle-point-btn', true);
+  texte('parcelle-point-info', 'Recherche de la position…');
+  try {
+    parcelleForm.point = await capturerGPS();
+  } catch (err) {
+    showToast(err.message, 'error');
+  } finally {
+    setBusy('parcelle-point-btn', false);
+    renderFormParcelle();
+  }
+}
+
+async function ajouterCoinParcelle() {
+  setBusy('parcelle-coin-btn', true);
+  try {
+    parcelleForm.coins.push(await capturerGPS());
+    if (navigator.vibrate) navigator.vibrate(15);
+  } catch (err) {
+    showToast(err.message, 'error');
+  } finally {
+    setBusy('parcelle-coin-btn', false);
+    renderFormParcelle();
+  }
+}
+
+function effacerContourParcelle() {
+  parcelleForm.coins = [];
+  renderFormParcelle();
+}
+
+function saveParcelle() {
+  const nom = val('parcelle-nom');
+  const surfaceTxt = val('parcelle-surface');
+  const surface = surfaceTxt ? nombre('parcelle-surface') : null;
+  if (!nom) return setFormMessage('parcelle-message', 'Indiquez le nom de la parcelle.');
+  if (surfaceTxt && !(surface > 0)) return setFormMessage('parcelle-message', 'La surface doit être supérieure à 0.');
+
+  const coins = parcelleForm.coins;
+  if (coins.length > 0 && coins.length < 3) return setFormMessage('parcelle-message', 'Un contour demande au moins 3 coins (ou effacez-le).');
+  if (coins.length >= 3 && contourSeCroise(coins)) return setFormMessage('parcelle-message', 'Le contour se croise : effacez-le et relevez les coins dans l\'ordre du tour.');
+
+  const champs = {
+    id: val('parcelle-id') || undefined,
+    code: val('parcelle-code') || null,
+    nom,
+    culture: val('parcelle-culture') || null,
+    surface_ha: surface,
+    date_plantation: val('parcelle-date') || null,
+    stade: val('parcelle-stade') || null,
+    notes: val('parcelle-notes') || null,
+    position: null, contour: null, gps_precision_m: null, gps_capture_le: null
+  };
+  // Point : relevé sur place, sinon centre du contour.
+  let point = parcelleForm.point;
+  if (!point && coins.length >= 3) {
+    point = {
+      latitude: coins.reduce((s, c) => s + c.latitude, 0) / coins.length,
+      longitude: coins.reduce((s, c) => s + c.longitude, 0) / coins.length
+    };
+  }
+  const releves = [parcelleForm.point, ...coins].filter(Boolean);
+  if (point) champs.position = `SRID=4326;POINT(${point.longitude} ${point.latitude})`;
+  if (coins.length >= 3) {
+    champs.contour = contourEnEWKT(coins);
+    if (!champs.surface_ha) champs.surface_ha = Math.round(surfaceHa(coins) * 10000) / 10000;
+  }
+  if (point || coins.length) {
+    const precisions = releves.map(r => r.precision).filter(v => v != null);
+    champs.gps_precision_m = precisions.length ? Math.round(Math.max(...precisions) * 100) / 100 : null;
+    champs.gps_capture_le = releves.map(r => r.capture).filter(Boolean).sort().pop() || new Date().toISOString();
+  }
+
+  if (!enregistrerSaisie('parcelles', champs)) return;
+  showToast(champs.id ? 'Parcelle modifiée ✓' : 'Parcelle enregistrée ✓');
+  rafraichirTout();
+  goTo('s-parcelles');
+}
+
+
+/* ── Liste et détail ──────────────────────────────────────────────── */
+
+function renderParcelles() {
+  const el = document.getElementById('parcelles-liste');
+  if (!el) return;
+  const parcelles = listerSaisies('parcelles').sort((a, b) => (a.code || a.nom).localeCompare(b.code || b.nom, 'fr'));
+  const total = parcelles.reduce((s, p) => s + (Number(p.surface_ha) || 0), 0);
+  texte('parcelles-nb', String(parcelles.length));
+  texte('parcelles-surface', `${total.toLocaleString('fr-FR', { maximumFractionDigits: 2 })} ha`);
+  const sansSurface = parcelles.filter(p => !p.surface_ha).length;
+  texte('parcelles-surface-sub', sansSurface ? `${sansSurface} parcelle(s) sans surface` : 'Déclarée ou mesurée');
+  basculerVide('parcelles-vide', parcelles.length);
+
+  el.innerHTML = parcelles.length ? '<div class="card">' + parcelles.map(p => {
+    const gps = p.contour ? 'Contour GPS' : p.position ? 'Point GPS' : 'Sans GPS';
+    const details = [p.culture, p.surface_ha ? `${Number(p.surface_ha).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} ha` : null, p.stade].filter(Boolean).join(' · ');
+    return `<div class="row" role="button" tabindex="0" style="cursor:pointer" onclick="ouvrirParcelle('${escapeHTML(p.id)}')">`
+      + `<span class="material-symbols-rounded row-icon">grass</span>`
+      + `<div class="row-body"><div class="row-title">${escapeHTML([p.code, p.nom].filter(Boolean).join(' — '))}${etatSaisie(p)}</div>`
+      + `<div class="row-sub">${escapeHTML(details || 'Culture non précisée')}</div></div>`
+      + `<span class="badge ${p.contour || p.position ? 'badge-green' : 'badge-orange'}">${gps}</span></div>`;
+  }).join('') + '</div>' : '';
+}
+
+function ouvrirParcelle(id) {
+  const p = listerSaisies('parcelles').find(x => x.id === id);
+  if (!p) return;
+  texte('parcelle-detail-titre', [p.code, p.nom].filter(Boolean).join(' — '));
+  texte('parcelle-detail-sub', [p.culture, p.surface_ha ? `${Number(p.surface_ha).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} ha` : null].filter(Boolean).join(' · ') || ' ');
+
+  const coins = contourEnPoints(p.contour);
+  const gps = PNDAExterne.positionGPS(p);
+  const lie = t => listerSaisies(t).filter(x => x.parcelle_id === p.id);
+  const journal = lie('journal_entrees'), recoltes = lie('recoltes'), evenements = lie('evenements_calendrier');
+  const ligne = (icone, titre, sous) => `<div class="row"><span class="material-symbols-rounded row-icon">${icone}</span>`
+    + `<div class="row-body"><div class="row-title">${escapeHTML(titre)}</div><div class="row-sub">${escapeHTML(sous)}</div></div></div>`;
+
+  let html = '<div class="card">'
+    + ligne('eco', p.culture || 'Culture non précisée', p.stade ? `Stade : ${p.stade}` : 'Stade non précisé')
+    + ligne('event', p.date_plantation ? dateCourte(p.date_plantation) : 'Date de semis non précisée', 'Semis / plantation')
+    + ligne('my_location', gps ? `${gps.latitude.toFixed(6)}, ${gps.longitude.toFixed(6)}` : 'Pas de position GPS',
+        p.gps_precision_m != null ? `Précision ± ${Math.round(p.gps_precision_m)} m` : 'Position de la parcelle')
+    + (p.notes ? ligne('notes', 'Notes', p.notes) : '')
+    + '</div>';
+  if (coins.length >= 3) {
+    html += `<div class="section-label">Contour relevé</div><div class="card" style="padding:8px 0">${svgContour(coins, 200)}`
+      + `<p class="form-hint" style="text-align:center;padding:0 14px 8px">${coins.length} coins · surface mesurée ${surfaceHa(coins).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} ha</p></div>`;
+  }
+  html += '<div class="section-label">Activités sur cette parcelle</div>';
+  const activites = [
+    ...journal.map(e => ({ d: e.date_activite, i: 'menu_book', t: e.titre, s: e.type_activite || 'Journal' })),
+    ...recoltes.map(r => ({ d: r.date_recolte, i: 'agriculture', t: `Récolte : ${r.produit}`, s: `${Number(r.quantite).toLocaleString('fr-FR')} ${r.unite}` })),
+    ...evenements.map(ev => ({ d: ev.date_evenement, i: 'event', t: ev.titre, s: ev.type_evenement || 'Calendrier' }))
+  ].sort((a, b) => (b.d || '').localeCompare(a.d || ''));
+  html += activites.length
+    ? '<div class="card">' + activites.slice(0, 20).map(a => ligne(a.i, a.t, `${dateCourte(a.d)} · ${a.s}`)).join('') + '</div>'
+    : '<p class="form-hint" style="padding:0 16px">Aucune activité rattachée. Choisissez cette parcelle dans le journal, les récoltes ou le calendrier.</p>';
+  html += `<div class="action-list">
+      <button class="action-btn" onclick="ouvrirFormParcelle('${escapeHTML(p.id)}')"><span class="material-symbols-rounded action-btn-icon">edit</span>Modifier ou relever le GPS<span class="material-symbols-rounded action-btn-arrow">arrow_forward</span></button>
+      <button class="action-btn" onclick="archiverParcelle('${escapeHTML(p.id)}')"><span class="material-symbols-rounded action-btn-icon">inventory</span>Archiver la parcelle<span class="material-symbols-rounded action-btn-arrow">arrow_forward</span></button>
+    </div>`;
+  const el = document.getElementById('parcelle-detail-contenu');
+  if (el) el.innerHTML = html;
+  goTo('s-parcelle-detail');
+}
+
+/** Archivage = suppression logique : la parcelle et son historique restent en base. */
+function archiverParcelle(id) {
+  if (!confirm('Archiver cette parcelle ? Elle disparaîtra des listes, mais son historique reste conservé.')) return;
+  try {
+    PNDABackend.supprimer('parcelles', id);
+  } catch (err) {
+    return showToast(err.message, 'error');
+  }
+  PNDABackend.synchroniser();
+  showToast('Parcelle archivée');
+  rafraichirTout();
+  goTo('s-parcelles');
 }
 
 
@@ -1729,6 +2084,7 @@ if (typeof window !== 'undefined') {
     saveJournalEntry, saveSale, saveHarvest, saveCalendarEvent, saveTask,
     renderJournal, renderSales, renderHarvests, renderCalendarEvents, renderTasks, rafraichirTout,
     askAIContexte, chargerMeteo, chargerMarche, savePrix, enregistrerGPSFerme, collecterAlertes,
+    ouvrirFormParcelle, saveParcelle, ouvrirParcelle, archiverParcelle, surfaceHa, contourSeCroise,
     showToast, animateCards,
     toggleAlerts, exportData, clearData
   };
